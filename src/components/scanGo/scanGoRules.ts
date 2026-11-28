@@ -1,6 +1,6 @@
 import type { CartItem } from '../../store/cartStore';
 import type { Product } from '../../data/products';
-import type { ScanGoCart, ScanGoCartLine, ScanGoCartStatus } from '../../data/cloud/scanGo';
+import type { ScanGoCart, ScanGoCartLine, ScanGoCartStatus, ScanGoOrderMode } from '../../data/cloud/scanGo';
 
 /**
  * Scan & Go at the counter: turn a customer's cart into ordinary billing lines. The bill is priced by the POS from its
@@ -23,6 +23,12 @@ export const isOpenCart = (cart: Pick<ScanGoCart, 'status'>) => OPEN_STATUSES.in
 
 export const STATUS_LABEL: Record<ScanGoCartStatus, string> = {
   PENDING: 'Waiting', CLAIMED: 'Being billed', COMPLETED: 'Billed', REJECTED: 'Rejected', EXPIRED: 'Expired', CANCELLED: 'Cancelled by customer',
+};
+
+export const ORDER_MODE_LABEL: Record<ScanGoOrderMode, string> = {
+  IN_SHOP: 'In-Shop',
+  TAKEAWAY: 'Takeaway',
+  DELIVERY: 'Delivery',
 };
 
 /** Minutes left before a waiting cart expires (0 when due), for the queue row. */
@@ -88,6 +94,6 @@ const digits = (value: string | null | undefined) => String(value ?? '').replace
 export function billPhoneFor(cart: Pick<ScanGoCart, 'customer_phone' | 'customer_id'>, localCustomers: { customer_id: string; phone: string | null }[]): string {
   const last10 = digits(cart.customer_phone).slice(-10);
   const byId = cart.customer_id ? localCustomers.find((c) => c.customer_id === cart.customer_id && c.phone) : undefined;
-  const byPhone = localCustomers.find((c) => c.phone && digits(c.phone).slice(-10) === last10);
-  return (byId?.phone || byPhone?.phone || cart.customer_phone).trim();
+  const byPhone = last10 ? localCustomers.find((c) => c.phone && digits(c.phone).slice(-10) === last10) : undefined;
+  return (byId?.phone || byPhone?.phone || cart.customer_phone || '').trim();
 }

@@ -81,7 +81,7 @@ export function useCustomerCarts() {
       }
       if (useAuthStore.getState().tenantId !== tenantId) return;
       const claimed = await scanGoCloud.claim(cart.id);
-      const last10 = claimed.customer_phone.replace(/\D/g, '').slice(-10);
+      const last10 = (claimed.customer_phone ?? '').replace(/\D/g, '').slice(-10);
       const localCustomers = last10 ? await customersApi.findCustomers({ tenant_id: tenantId, phone: last10 }).catch(() => []) : [];
       if (useAuthStore.getState().tenantId !== tenantId) return;
       sendCartToBilling({

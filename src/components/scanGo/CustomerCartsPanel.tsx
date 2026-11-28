@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import clsx from 'clsx';
-import { CheckCircle2, Loader2, QrCode, RotateCcw, Search, ShoppingBasket, XCircle } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Loader2, QrCode, RotateCcw, Search, Send, ShoppingBasket, XCircle } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { formatCurrency } from '../../utils/pricing/money';
-import type { ScanGoCart } from '../../data/cloud/scanGo';
-import { isOpenCart, minutesLeft, STATUS_LABEL } from './scanGoRules';
+import { scanGoCloud, type ScanGoCart } from '../../data/cloud/scanGo';
+import { isOpenCart, minutesLeft, ORDER_MODE_LABEL, STATUS_LABEL } from './scanGoRules';
 import type { CustomerCartsState } from './useCustomerCarts';
 
 interface Props {
@@ -31,9 +31,25 @@ function CartRow({ cart, state, onOpened }: { cart: ScanGoCart; state: CustomerC
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
-            <span className="truncate text-base font-bold text-foreground">{cart.customer_name || 'Customer'}</span>
-            <span className="text-sm text-muted-foreground">{cart.customer_phone}</span>
+            <span className="truncate text-base font-bold text-foreground">{cart.customer_name || 'Guest Customer'}</span>
+            {cart.customer_phone && <span className="text-sm text-muted-foreground">{cart.customer_phone}</span>}
+            {cart.order_mode && (
+              <span className={clsx(
+                'rounded-full px-2 py-0.5 text-[11px] font-bold',
+                cart.order_mode === 'DELIVERY' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                  : cart.order_mode === 'TAKEAWAY' ? 'bg-sky-500/15 text-sky-700 dark:text-sky-400'
+                    : 'bg-muted text-muted-foreground',
+              )}>
+                {ORDER_MODE_LABEL[cart.order_mode] ?? cart.order_mode}
+              </span>
+            )}
           </div>
+          {cart.delivery_address && (
+            <div className="mt-0.5 text-xs text-muted-foreground">Delivery: {cart.delivery_address}</div>
+          )}
+          {cart.note && (
+            <div className="mt-0.5 text-xs italic text-muted-foreground">Note: {cart.note}</div>
+          )}
           <div className="mt-0.5 text-sm text-muted-foreground">
             {cart.item_count} {cart.item_count === 1 ? 'item' : 'items'} · about {formatCurrency(cart.subtotal)}
             {' · '}
@@ -95,25 +111,81 @@ function CartRow({ cart, state, onOpened }: { cart: ScanGoCart; state: CustomerC
 
 function ShopQr({ state, isAdmin }: { state: CustomerCartsState; isAdmin: boolean }) {
   const config = state.config;
+  const [copied, setCopied] = useState(false);
+  const [waPhone, setWaPhone] = useState('');
+  const [waBusy, setWaBusy] = useState(false);
+  const [waStatus, setWaStatus] = useState<string | null>(null);
   if (!config) return null;
+
+  const copyLink = async () => {
+    if (!config.order_url) return;
+    try {
+      await navigator.clipboard.writeText(config.order_url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard unavailable */ }
+  };
+
+  const sendWhatsApp = async () => {
+    if (!waPhone.trim() || !config.order_url) return;
+    setWaBusy(true);
+    setWaStatus(null);
+    try {
+      const res = await scanGoCloud.sendWhatsApp({ phone: waPhone.trim(), order_url: config.order_url });
+      if (res.wa_url) window.open(res.wa_url, '_blank');
+      setWaStatus('WhatsApp link opened.');
+      setWaPhone('');
+    } catch {
+      setWaStatus('Could not prepare WhatsApp link. Check the phone number.');
+    } finally {
+      setWaBusy(false);
+    }
+  };
+
   return (
-    <div className="flex items-center gap-5 rounded-2xl border border-border bg-muted/20 p-4">
-      {config.enabled && config.qr_svg ? (
-        <img alt="Shop Scan & Go QR code" className="h-36 w-36 shrink-0 rounded-xl bg-white p-1" src={`data:image/svg+xml;utf8,${encodeURIComponent(config.qr_svg)}`} />
-      ) : (
-        <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground"><QrCode className="h-10 w-10" /></div>
-      )}
-      <div className="space-y-2 text-sm">
-        <div className="font-bold text-foreground">{config.enabled ? 'Scan & Go is on' : 'Scan & Go is off'}</div>
-        <p className="text-muted-foreground">
-          {config.enabled
-            ? 'Customers scan this QR with the Nafid app, scan their items and send the cart here. Print it or show it at the entrance.'
-            : 'When it is on, customers can scan items on their phone and send the cart to this counter. Nothing is sold until you bill it here.'}
-        </p>
-        {isAdmin && (
-          <p className="font-semibold text-foreground">Manage this in Settings → Scan & Go, then press Save Changes.</p>
+    <div className="space-y-3 rounded-2xl border border-border bg-muted/20 p-4">
+      <div className="flex items-center gap-5">
+        {config.enabled && config.qr_svg ? (
+          <img alt="Shop Scan & Go QR code" className="h-36 w-36 shrink-0 rounded-xl bg-white p-1" src={`data:image/svg+xml;utf8,${encodeURIComponent(config.qr_svg)}`} />
+        ) : (
+          <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-xl border border-dashed border-border text-muted-foreground"><QrCode className="h-10 w-10" /></div>
         )}
+        <div className="min-w-0 flex-1 space-y-2 text-sm">
+          <div className="font-bold text-foreground">{config.enabled ? 'Scan & Go / Customer Order Link is on' : 'Scan & Go is off'}</div>
+          <p className="text-muted-foreground">
+            {config.enabled
+              ? 'Customers can scan this QR with the Nafid app or open the web link in any browser (no login required) for In-Shop, Takeaway, or Delivery orders.'
+              : 'When it is on, customers can scan items or order from the web link and send the cart to this counter. Nothing is sold until you bill it here.'}
+          </p>
+          {isAdmin && (
+            <p className="font-semibold text-foreground">Manage this in Settings → Scan & Go, then press Save Changes.</p>
+          )}
+        </div>
       </div>
+      {config.enabled && config.order_url && (
+        <div className="space-y-2 border-t border-border/60 pt-3">
+          <div className="flex items-center gap-2">
+            <input readOnly value={config.order_url} className="h-9 flex-1 rounded-xl border border-border bg-background px-3 text-xs text-muted-foreground" />
+            <Button size="sm" variant="outline" onClick={() => void copyLink()}>
+              {copied ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
+              {copied ? 'Copied' : 'Copy link'}
+            </Button>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              value={waPhone} onChange={e => setWaPhone(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') void sendWhatsApp(); }}
+              placeholder="Customer WhatsApp number (e.g. 971501234567)"
+              className="h-9 flex-1 rounded-xl border border-border bg-background px-3 text-xs outline-none focus:border-primary"
+            />
+            <Button size="sm" disabled={waBusy || !waPhone.trim()} onClick={() => void sendWhatsApp()}>
+              {waBusy ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
+              Send WhatsApp
+            </Button>
+          </div>
+          {waStatus && <p className="text-xs text-muted-foreground">{waStatus}</p>}
+        </div>
+      )}
     </div>
   );
 }

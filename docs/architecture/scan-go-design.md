@@ -1,7 +1,6 @@
-# Scan & Go (customer carts)
+# Scan & Go & Customer Link Ordering (customer carts)
 
-Customers of a shop scan items on their phone (Nafid mobile app, customer role) and send the cart to the counter. The
-cashier opens it in a normal bill and takes payment. Added 15–16 November 2026.
+Customers of a shop scan items in-store or order remotely via the shop's shareable web link (`/order/sg/<code>`) or Nafid mobile app (`CUSTOMER` role or unauthenticated guest) and send the cart to the counter. The cashier opens it in a normal bill and takes payment. Added 15–16 November 2026; unified with guest web/WhatsApp link ordering (`IN_SHOP`, `TAKEAWAY`, `DELIVERY`) on 28 November 2026.
 
 ## Flow
 
@@ -26,9 +25,9 @@ Rules:
   expire on the timer. Every transition is conditional; a claimed cart can only be released, rejected or completed by its cashier.
 - **Prices:** the server prices each line at sending (`offer_price` if set, else `base_price`, at the shop's money
   scale) so the phone shows a fair estimate; phone prices are ignored. The bill at the counter is final.
-- **Loyalty:** the server links the cart to the shop's customer record by the last 10 phone digits. The POS puts that
-  record's phone (else the sign-in number) and name on the bill, so the existing loyalty auto-match and checkout credit
-  the points. No loyalty rule was added.
+- **Loyalty:** when a phone number is present (signed-in customer or guest entry), the server links the cart to the shop's customer record by the last 10 phone digits. The POS puts that record's phone (else the entered/sign-in number) and name on the bill, so the existing loyalty auto-match and checkout credit the points. For guest `IN_SHOP`/`TAKEAWAY` carts without a phone, the bill opens without a phone. No loyalty rule was added.
+- **Order modes & Guest access:** `/scan-go` supports both logged-in `CUSTOMER` JWTs and unauthenticated guests (tracked via `guest_session_id`, tenant migration 110). `order_mode` is `IN_SHOP`, `TAKEAWAY`, or `DELIVERY`. `IN_SHOP` and `TAKEAWAY` do not require login or phone; `DELIVERY` requires `customer_phone` and `delivery_address`.
+- **Web link & WhatsApp sharing:** `GET /api/customer-carts/config` returns `order_url` (`<frontend>/order/sg/<code>`), and `POST /api/customer-carts/send-whatsapp` prepares a WhatsApp share link (`wa.me`) so retail shops can send the order link to remote customers directly from `CustomerCartsPanel.tsx`.
 - **Online only.** Carts are read over HTTP (`src/data/cloud/scanGo.ts`), never synced to SQLite, so no sync or LAN
   payload changed. If completing the cart fails after a saved sale, the completion is kept in `localStorage`
   (`scanGoPendingCompletions:<tenant>`) before sending and retried on each queue refresh. Overlapping refreshes preserve new confirmations, and only server-confirmed work is removed; the sale is never undone.
