@@ -55,6 +55,7 @@ export interface HeaderButtonConfig {
   showQuotation?: boolean;
   showReturn?: boolean;
   showRegister?: boolean;
+  showCustomerCarts?: boolean;
 }
 
 export type EntryFieldKey = 
@@ -137,6 +138,7 @@ export const DEFAULT_HEADER_BUTTON_CONFIG: Required<HeaderButtonConfig> = {
   showQuotation: true,
   showReturn: false,
   showRegister: false,
+  showCustomerCarts: false,
 };
 
 export const DEFAULT_BILLING_UI_CONFIG: BillingUIConfig = {
@@ -177,7 +179,7 @@ export function getTotalSelectedHeaderButtonsCount(config: BillingUIConfig): num
   const hb = config.headerButtons || DEFAULT_HEADER_BUTTON_CONFIG;
   const modeKeys: (keyof HeaderButtonConfig)[] = [
     'showClearCart', 'showHistory', 'showHeldBills', 'showTransport',
-    'showFilingOnly', 'showScrap', 'showQuotation', 'showReturn', 'showRegister'
+    'showFilingOnly', 'showScrap', 'showQuotation', 'showReturn', 'showRegister', 'showCustomerCarts'
   ];
   for (const k of modeKeys) {
     if (hb[k] === true) count++;
@@ -209,7 +211,7 @@ function sanitizeBillingUIConfig(config: BillingUIConfig): BillingUIConfig {
 
   const modePriority: (keyof HeaderButtonConfig)[] = [
     'showClearCart', 'showHistory', 'showHeldBills', 'showFilingOnly', 'showScrap', 'showRegister',
-    'showQuotation', 'showReturn', 'showTransport'
+    'showCustomerCarts', 'showQuotation', 'showReturn', 'showTransport'
   ];
 
   const activeModes: (keyof HeaderButtonConfig)[] = [];
@@ -264,6 +266,7 @@ function sanitizeBillingUIConfig(config: BillingUIConfig): BillingUIConfig {
     showQuotation: keptModes.includes('showQuotation'),
     showReturn: keptModes.includes('showReturn'),
     showRegister: keptModes.includes('showRegister'),
+    showCustomerCarts: keptModes.includes('showCustomerCarts'),
   };
 
   return {

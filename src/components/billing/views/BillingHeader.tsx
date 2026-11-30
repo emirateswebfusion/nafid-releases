@@ -383,7 +383,7 @@ export function BillingHeader({
             <span>Tables</span>
           </button>
         )}
-        {!isQuotationMode && !isReturnMode && <CustomerCartsButton />}
+        {isHeaderButtonVisible(uiConfig, 'showCustomerCarts') && !isQuotationMode && !isReturnMode && <CustomerCartsButton />}
         {isHeaderButtonVisible(uiConfig, 'showRegister') && showCashRegister && (
           <button
             onClick={() => setCashRegisterOpen(true)}

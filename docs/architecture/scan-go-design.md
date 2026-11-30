@@ -47,7 +47,7 @@ Reopening a cart switches to its existing bill without replacing cashier edits. 
 | Rules (cart → bill lines from local products, loyalty phone, ticket input) | `src/components/scanGo/scanGoRules.ts` |
 | Bill handover (own tab with `scanGoCartId`) and completion retry | `src/components/scanGo/scanGoBillHandover.ts` (mounted from `useIncomingDocuments`) |
 | Queue state, polling every 20 s | `src/components/scanGo/useCustomerCarts.ts` |
-| Header button + panel | `CustomerCartsButton.tsx`, `CustomerCartsPanel.tsx` (button in `BillingHeader`) |
+| Header button + panel | `CustomerCartsButton.tsx`, `CustomerCartsPanel.tsx` (toggled via `Header Action Buttons & Quick Pages` → `showCustomerCarts` in `billingUIStore.ts`, rendered in `BillingHeader.tsx`; available to staff with `sales.create` when Scan & Go is enabled) |
 | Checkout hook | `checkoutHandler.ts`: after a saved new sale, `completeScanGoCart(tab.scanGoCartId, invoice_id, number)` |
 
 A cart line whose product is not on this PC (not synced yet, deleted) blocks opening the cart: the counter never

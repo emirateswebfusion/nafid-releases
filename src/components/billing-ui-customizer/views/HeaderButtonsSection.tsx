@@ -1,6 +1,6 @@
 import React from 'react';
 import { getTotalSelectedHeaderButtonsCount, INTERNAL_HEADER_BUTTON_CAPACITY, isHeaderButtonVisible, DEFAULT_HEADER_BUTTON_CONFIG, QUICK_PAGES_LIST } from '../../../store/billingUIStore';
-import { Sliders, Banknote, Recycle, FileText, ArrowLeftRight, TrendingUp, PauseCircle, Truck, RotateCcw, BookOpen } from 'lucide-react';
+import { Sliders, Banknote, Recycle, FileText, ArrowLeftRight, TrendingUp, PauseCircle, Truck, RotateCcw, BookOpen, ShoppingBasket } from 'lucide-react';
 import clsx from 'clsx';
 import type { BillingUIConfig } from '../../../store/billingUIStore';
 
@@ -71,6 +71,7 @@ export function HeaderButtonsSection({
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                   {[
                     { key: 'showRegister' as const, label: 'Register', icon: Banknote, desc: 'Cash Register drawer panel button', color: 'text-purple-500', bg: 'bg-purple-500/10' },
+                    { key: 'showCustomerCarts' as const, label: 'Carts (Scan & Go)', icon: ShoppingBasket, desc: 'Customer Scan & Go & online order queue', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
                     { key: 'showFilingOnly' as const, label: 'Filing-only', icon: FileText, desc: 'Filing-only bill mode', color: 'text-blue-500', bg: 'bg-blue-500/10' },
                     { key: 'showScrap' as const, label: 'Scrap (F5)', icon: Recycle, desc: 'Scrap billing mode toggle', color: 'text-orange-500', bg: 'bg-orange-500/10' },
                     { key: 'showQuotation' as const, label: 'Quotation (F6)', icon: FileText, desc: 'Quotation mode toggle', color: 'text-blue-500', bg: 'bg-blue-500/10' },
