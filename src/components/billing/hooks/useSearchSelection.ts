@@ -1,4 +1,4 @@
-import { priceReturnSource } from '../../../utils/pricing/returnPricing';
+import { priceReturnSourceForInvoice } from '../../../utils/pricing/returnPricing';
 import { calculateComboTaxBreakdown, type ComboConstituent } from '../../../utils/pricing/comboTax';
 import type * as B from '../billingTypes';
 import type React from 'react';
@@ -202,11 +202,10 @@ export function useSearchSelection(ctx: UseSearchSelectionContext) {
       (returnedQtys || []).forEach((r) => {
         returnedMap[r.invoice_item_id] = Number(r.returned_qty) || 0;
       });
-      const invSubtotal = Number(inv.subtotal) || (rawItems || []).reduce((s: number, i) => s + (Number(i.unit_price) * Number(i.quantity)), 0);
-      const invDiscount = (Number(inv.discount_total) || 0) + (Number(inv.points_redeemed_discount) || 0);
+      const rawItemsTotal = (rawItems || []).reduce((s: number, i) => s + (Number(i.unit_price) * Number(i.quantity)), 0);
       const enriched = (rawItems || []).map((item) => ({
         ...item,
-        ...priceReturnSource(Number(item.unit_price) || 0, Number(item.tax_amount) || 0, invSubtotal, invDiscount),
+        ...priceReturnSourceForInvoice(item, inv, rawItemsTotal),
         already_returned: returnedMap[item.item_id] || 0,
         available_to_return: Math.max(0, Number(item.quantity) - (returnedMap[item.item_id] || 0)),
       })).filter((item) => item.available_to_return > 0);

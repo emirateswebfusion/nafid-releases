@@ -3,7 +3,7 @@ import { resolveQuotationTerms } from '../../../utils/localization/quotationTerm
 import { isVatStore, getStoreVatInclusive } from '../../../utils/localization/storeProfile';
 import { restoreQuotationSellingPrice } from '../../../utils/pricing/quotationPrice';
 import { restoreVatPrice } from '../../../utils/pricing/vat';
-import { priceReturnSource } from '../../../utils/pricing/returnPricing';
+import { priceReturnSourceForInvoice } from '../../../utils/pricing/returnPricing';
 import type * as B from '../billingTypes';
 import React, { useEffect } from 'react';
 import { listInvoices, getInvoiceItems, type Invoice } from '../../../data/invoices';
@@ -454,11 +454,10 @@ export function useIncomingDocuments(ctx: UseIncomingDocumentsContext) {
           returnedMap[r.invoice_item_id] = Number(r.returned_qty) || 0;
         });
 
-        const invSubtotal = Number(invoice.subtotal) || rawItems.reduce((s: number, i) => s + (Number(i.unit_price) * Number(i.quantity)), 0);
-        const invDiscount = (Number(invoice.discount_total) || 0) + (Number(invoice.points_redeemed_discount) || 0);
+        const rawItemsTotal = rawItems.reduce((s: number, i) => s + (Number(i.unit_price) * Number(i.quantity)), 0);
         const enriched = (rawItems || []).map((item) => ({
           ...item,
-          ...priceReturnSource(Number(item.unit_price) || 0, Number(item.tax_amount) || 0, invSubtotal, invDiscount),
+          ...priceReturnSourceForInvoice(item, invoice, rawItemsTotal),
           already_returned: returnedMap[item.item_id] || 0,
           available_to_return: Math.max(0, Number(item.quantity) - (returnedMap[item.item_id] || 0)),
         })).filter((item) => item.available_to_return > 0);
@@ -533,6 +532,7 @@ export function useIncomingDocuments(ctx: UseIncomingDocumentsContext) {
         setSelectedReturnInvoice({
           invoice_id: invoice.invoice_id,
           invoice_number: invoice.invoice_number,
+          invoice_type: invoice.invoice_type,
           customer_name: invoice.customer_name,
           customer_phone: invoice.customer_phone,
         });

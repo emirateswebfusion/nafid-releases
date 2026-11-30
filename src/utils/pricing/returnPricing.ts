@@ -8,6 +8,34 @@ export function priceReturnSource(unitPrice: number, taxAmount: number, subtotal
     rawUnitPrice: unitPrice, tax_amount: taxAmount * (1 - ratio) };
 }
 
+/**
+ * Resolve return source pricing for an invoice line.
+ * Bill of Supply / Estimate bills never expose separate GST/tax in return summaries:
+ * - If `unit_price` already includes BOS tax (inclusive BOS breakup, where raw items total > stored net subtotal),
+ *   drop `tax_amount` so it is not double-counted on top of `unit_price`.
+ * - If BOS tax was exclusive, fold it into `unit_price` so the exact paid amount is refunded without a tax line.
+ */
+export function priceReturnSourceForInvoice(
+  item: { unit_price?: number | string | null; quantity?: number | string | null; tax_amount?: number | string | null },
+  invoice: { invoice_type?: string | null; subtotal?: number | string | null; tax_total?: number | string | null; discount_total?: number | string | null; points_redeemed_discount?: number | string | null },
+  rawItemsTotal: number,
+) {
+  const invSubtotal = Number(invoice.subtotal) || rawItemsTotal;
+  const invDiscount = (Number(invoice.discount_total) || 0) + (Number(invoice.points_redeemed_discount) || 0);
+  const unitPrice = Number(item.unit_price) || 0;
+  const taxAmount = Number(item.tax_amount) || 0;
+  const qty = Number(item.quantity) || 0;
+
+  const invType = (invoice.invoice_type || '').toUpperCase();
+  if (invType === 'BILL_OF_SUPPLY' || invType === 'ESTIMATE') {
+    const isInclusiveBosTax = (Number(invoice.tax_total) || 0) > 0 && rawItemsTotal > invSubtotal + 0.01;
+    const effectiveUnitPrice = !isInclusiveBosTax && taxAmount > 0 && qty > 0 ? unitPrice + taxAmount / qty : unitPrice;
+    return priceReturnSource(effectiveUnitPrice, 0, invSubtotal, invDiscount);
+  }
+
+  return priceReturnSource(unitPrice, taxAmount, invSubtotal, invDiscount);
+}
+
 interface ReturnLine {
   isReturnItem?: boolean;
   quantity: number | string;
