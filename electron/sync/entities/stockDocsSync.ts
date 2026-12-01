@@ -2,7 +2,7 @@ import { acknowledgeLegacySnapshot } from '../../db/statements/sync/legacyAcknow
 import { getDb } from '../../db/localDb.js';
 import { BATCH_SIZE, parseIsDeleted, toSqliteDate } from '../syncConfig.js';
 import { notifyPullProgress } from '../syncProgress.js';
-import { pullPaginated, pushBatch } from '../syncTransport.js';
+import { cursorKey, pullPaginated, pushBatch } from '../syncTransport.js';
 import * as stockDocsSyncSql from '../../db/statements/sync/stockDocsSync.js';
 
 /** Stock documents sync: scrap categories / transactions, purchase bills and returns (push and pull). */
@@ -212,6 +212,10 @@ export async function pullPurchaseBills(token: string, tenantId: string): Promis
 
   const deleteItems = stockDocsSyncSql.deletePurchaseBillItems(db);
   const localBillCheck = stockDocsSyncSql.selectPurchaseBills2(db);
+  const hasParty = stockDocsSyncSql.hasPartyById(db);
+  const hasProduct = stockDocsSyncSql.hasProductById(db);
+  let missingPartyFk = false;
+  let missingProductFk = false;
 
   const result = await pullPaginated({
     token,
@@ -273,7 +277,23 @@ export async function pullPurchaseBills(token: string, tenantId: string): Promis
               }
             }
           } catch (e) {
-            console.error('[SyncWorker] Error pulling purchase bill:', (e as Error).message);
+            const msg = (e as Error).message;
+            if (msg.includes('FOREIGN KEY constraint failed')) {
+              const missingSupplier = bill.supplier_id && !hasParty.get(bill.supplier_id, tenantId);
+              const missingProducts = Array.isArray(bill.items)
+                ? bill.items
+                    .filter((it: Record<string, unknown>) => it.product_id && !hasProduct.get(it.product_id, tenantId))
+                    .map((it: Record<string, unknown>) => String(it.product_id))
+                : [];
+              if (missingSupplier) missingPartyFk = true;
+              if (missingProducts.length > 0) missingProductFk = true;
+              console.error(
+                `[SyncWorker] Error pulling purchase bill ${String(bill.bill_number || bill.purchase_bill_id)}: ${msg}`,
+                { missingSupplier: missingSupplier ? bill.supplier_id : null, missingProducts }
+              );
+            } else {
+              console.error('[SyncWorker] Error pulling purchase bill:', msg);
+            }
             throw e;
           }
         }
@@ -286,6 +306,15 @@ export async function pullPurchaseBills(token: string, tenantId: string): Promis
   if (result.hasChanged && result.count > 0) {
     console.log(`[SyncWorker] Pulled ${result.count} purchase bills from cloud.${result.reconciled > 0 ? ` Reconciled ${result.reconciled}.` : ''}`);
   } else if (result.failed) {
+    if (missingPartyFk || missingProductFk) {
+      const clearMeta = stockDocsSyncSql.deleteSyncMetaByKey(db);
+      if (missingPartyFk) clearMeta.run(`account_pull_seq:${tenantId}:parties`);
+      if (missingProductFk) clearMeta.run(cursorKey(tenantId, 'products'));
+      console.warn('[SyncWorker] Reset parent sync cursors after purchase bill FK failure; will re-sync on next cycle.', {
+        missingPartyFk,
+        missingProductFk,
+      });
+    }
     console.error('[SyncWorker] Pull purchase bills failed.');
   }
   return result.hasChanged && result.count > 0;

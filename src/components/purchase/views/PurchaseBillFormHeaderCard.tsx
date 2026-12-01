@@ -13,6 +13,7 @@ export interface PurchaseBillFormHeaderCardProps {
   supplierName: string;
   setSupplierName: (v: string) => void;
   setSupplierId: (v: string) => void;
+  onSupplierInputChange?: (v: string) => void;
   highlightedSupplierIndex: number;
   setHighlightedSupplierIndex: React.Dispatch<React.SetStateAction<number>>;
   filteredSuppliers: Array<{ name: string; party_id: string; phone?: string | null }>;
@@ -37,6 +38,7 @@ export function PurchaseBillFormHeaderCard({
   supplierName,
   setSupplierName,
   setSupplierId,
+  onSupplierInputChange,
   highlightedSupplierIndex,
   setHighlightedSupplierIndex,
   filteredSuppliers,
@@ -68,6 +70,10 @@ export function PurchaseBillFormHeaderCard({
             placeholder="Search or select supplier..."
             value={supplierSearch || supplierName}
             onChange={e => {
+              if (onSupplierInputChange) {
+                onSupplierInputChange(e.target.value);
+                return;
+              }
               setSupplierSearch(e.target.value);
               setSupplierName(e.target.value);
               setSupplierId('');

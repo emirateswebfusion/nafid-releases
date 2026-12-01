@@ -42,6 +42,11 @@ export function usePurchaseBillSave(ctx: UsePurchaseBillSaveContext) {
       setTimeout(() => onStatusMessage(null), 3000);
       return false;
     }
+    if (!supplierId) {
+      onStatusMessage({ text: 'Please select an existing supplier from the list or create a new party first.', type: 'error' });
+      setTimeout(() => onStatusMessage(null), 3500);
+      return false;
+    }
 
     setIsSaving(true);
     const total = getBillTotal();

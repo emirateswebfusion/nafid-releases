@@ -461,7 +461,13 @@ export async function forceResyncEntities(categories: string[], sender?: WebCont
       const tables = keyMap[cat] || [cat];
       for (const table of tables) {
         deleteKey.run(cursorKey(tenantId, table));
+        if (table === 'parties' || table === 'party_ledger') {
+          deleteKey.run(`account_pull_seq:${tenantId}:${table}`);
+        }
       }
+    }
+    if (outboxEnabled(tenantId)) {
+      deleteKey.run('server_seq_cursor');
     }
   }
   await runSyncCycle(sender);

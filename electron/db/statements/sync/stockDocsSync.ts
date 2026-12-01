@@ -134,3 +134,6 @@ export const insertReturnItems = (db: Db) => db.prepare(`
       combo_details = COALESCE(excluded.combo_details, return_items.combo_details), sync_status = 'SYNCED'
     WHERE return_items.sync_status NOT IN ('PENDING', 'FAILED')
   `);
+export const hasPartyById = (db: Db) => db.prepare('SELECT 1 FROM parties WHERE party_id = ? AND tenant_id = ? LIMIT 1');
+export const hasProductById = (db: Db) => db.prepare('SELECT 1 FROM products WHERE product_id = ? AND tenant_id = ? LIMIT 1');
+export const deleteSyncMetaByKey = (db: Db) => db.prepare('DELETE FROM sync_meta WHERE key = ?');

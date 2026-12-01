@@ -270,7 +270,7 @@ export function PurchaseBillManager({ onClose, isRestricted: _isRestricted }: { 
     setEstHasItems(false);
     setSupplierName(bill.supplier_name);
     setSupplierSearch('');
-    setSupplierId(bill.supplier_id as string);
+    setSupplierId(bill.supplier_id ?? '');
     setBillDate(bill.bill_date || storeDate(new Date(), 'en-CA'));
     setBillNotes(bill.notes || '');
     setBillType(bill.bill_type as 'GST' | 'ESTIMATE');
@@ -404,6 +404,17 @@ export function PurchaseBillManager({ onClose, isRestricted: _isRestricted }: { 
     setSupplierSearch('');
     setHighlightedSupplierIndex(-1);
     focusNextAfterSupplier();
+  };
+
+  const handleSupplierInputChange = (value: string) => {
+    setSupplierSearch(value);
+    setSupplierName(value);
+    const trimmed = value.trim().toLowerCase();
+    const exactMatch = trimmed
+      ? suppliers.find(s => String(s.name || '').trim().toLowerCase() === trimmed)
+      : undefined;
+    setSupplierId(exactMatch ? exactMatch.party_id : '');
+    setHighlightedSupplierIndex(-1);
   };
 
   const handlePurchaseFormKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -579,6 +590,7 @@ export function PurchaseBillManager({ onClose, isRestricted: _isRestricted }: { 
             supplierName={supplierName}
             setSupplierName={setSupplierName}
             setSupplierId={setSupplierId}
+            onSupplierInputChange={handleSupplierInputChange}
             highlightedSupplierIndex={highlightedSupplierIndex}
             setHighlightedSupplierIndex={setHighlightedSupplierIndex}
             filteredSuppliers={filteredSuppliers}
