@@ -64,7 +64,7 @@ export function useBillingSettingsLoader(ctx: UseBillingSettingsLoaderContext) {
       setShopAddress(typeof v === 'string' ? v : '');
     });
     getSetting({ tenant_id: tenantId || 'global', key: 'shop_phone' }).then((v) => {
-      setShopPhone(typeof v === 'string' ? v : '');
+      setShopPhone(v != null ? String(v).trim() : '');
     });
     getSetting({ tenant_id: tenantId || 'global', key: 'shop_state' }).then((v) => {
       setShopState(typeof v === 'string' ? v : '');
@@ -245,6 +245,12 @@ export function useBillingSettingsLoader(ctx: UseBillingSettingsLoaderContext) {
           }
         })
         .catch(console.error);
+
+      getSetting({ tenant_id: tid, key: 'shop_phone' })
+        .then((v) => {
+          if (v != null) setShopPhone(String(v).trim());
+        })
+        .catch(console.error);
     });
 
     return () => {
@@ -275,11 +281,12 @@ export function useBillingSettingsLoader(ctx: UseBillingSettingsLoaderContext) {
           }
         });
       }
+      const activeTenantId = useAuthStore.getState().tenantId || tenantId || 'global';
       if (e?.detail?.shopName) {
         setShopNameState(e.detail.shopName);
         useAuthStore.setState({ shopName: e.detail.shopName });
       } else if (isDesktopRuntime()) {
-        getSetting({ tenant_id: tenantId || 'global', key: 'shop_name' }).then((v) => {
+        getSetting({ tenant_id: activeTenantId, key: 'shop_name' }).then((v) => {
           if (typeof v === 'string' && v.trim()) {
             setShopNameState(v.trim());
             useAuthStore.setState({ shopName: v.trim() });
@@ -287,11 +294,11 @@ export function useBillingSettingsLoader(ctx: UseBillingSettingsLoaderContext) {
         });
       }
       if (isDesktopRuntime()) {
-        getSetting({ tenant_id: tenantId || 'global', key: 'shop_address' }).then((v) => {
+        getSetting({ tenant_id: activeTenantId, key: 'shop_address' }).then((v) => {
           if (typeof v === 'string') setShopAddress(v);
         });
-        getSetting({ tenant_id: tenantId || 'global', key: 'shop_phone' }).then((v) => {
-          if (typeof v === 'string') setShopPhone(v);
+        getSetting({ tenant_id: activeTenantId, key: 'shop_phone' }).then((v) => {
+          if (v != null) setShopPhone(String(v).trim());
         });
         getSetting({ tenant_id: tenantId || 'global', key: 'shop_gstin' }).then((v) => {
           if (typeof v === 'string') setShopGstin(v);

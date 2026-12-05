@@ -19,3 +19,17 @@ it('keeps plain and JSON-encoded numeric UAE TRNs as text in both settings reads
   }
   raw.close();
 });
+
+it('keeps plain and JSON-encoded numeric shop_phone values as text in both settings reads', () => {
+  const raw = new DatabaseSync(':memory:');
+  state.db = raw as unknown as Database.Database;
+  raw.exec('CREATE TABLE settings (tenant_id TEXT, key TEXT, value TEXT, updated_at TEXT)');
+  for (const value of ['9876543210', '"9876543210"', '04841234567', '+91 98765 43210']) {
+    raw.exec('DELETE FROM settings');
+    raw.prepare('INSERT INTO settings VALUES (?, ?, ?, ?)').run('t', 'shop_phone', value, '2026-10-29');
+    const expected = value.replace(/^"|"$/g, '');
+    expect(get({ tenant_id: 't', key: 'shop_phone' })).toBe(expected);
+    expect(getAll({ tenant_id: 't' }).shop_phone).toBe(expected);
+  }
+  raw.close();
+});

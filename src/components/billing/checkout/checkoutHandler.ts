@@ -325,12 +325,16 @@ export function createCheckoutHandler(ctx: CheckoutContext) {
       }
       // ─────────────────────────────────────────────────────────────────────────
 
+      const resolvedShopPhone = (shopPhone && shopPhone.trim())
+        ? shopPhone.trim()
+        : String((await getSetting({ tenant_id: tenantId || 'global', key: 'shop_phone' })) || '').trim();
+
       const receiptData: ReceiptData = {
         shopName: (invoiceType === 'GST' || billSettings.showShopName !== false) ? (shopNameState || shopName || 'My Shop') : '',
         shopGstin: (invoiceType === 'GST' || billSettings.showShopGstin !== false) ? (shopGstin || undefined) : undefined,
         shopState: (invoiceType === 'GST' || billSettings.showShopState !== false) ? (state.shopState || undefined) : undefined,
         shopAddress: (invoiceType === 'GST' || billSettings.showShopAddress !== false) ? (shopAddress || undefined) : undefined,
-        shopPhone: (invoiceType === 'GST' || billSettings.showPhone !== false) ? (shopPhone || undefined) : undefined,
+        shopPhone: (isGstOrB2B || billSettings.showPhone !== false) ? (resolvedShopPhone || undefined) : undefined,
         shopEmail: shopEmail || undefined,
         shopWebsite: shopWebsite || undefined,
         bankName: bankNameState || undefined,
