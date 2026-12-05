@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, powerMonitor } from 'electron';
 import { buildReceiptHtml } from '../hardware/receiptHtml.js';
 import { setSharedA4Html, clearSharedA4Html } from './sharedPrintHtml.js';
 import path from 'path';
@@ -23,11 +23,27 @@ let connectionStatus: 'disconnected' | 'connecting' | 'syncing' | 'connected' = 
 let connectedPhone: string | null = null;
 let lastError: string | null = null;
 let reconnectAttempts = 0;
+let badSessionAttempts = 0;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 // Bumped on every connect/logout so an older, still-starting connection knows it was superseded.
 let connectGeneration = 0;
+let credsSaveQueue: Promise<void> = Promise.resolve();
 const MAX_RECONNECT_ATTEMPTS = 5;
+const MAX_BAD_SESSION_ATTEMPTS = 3;
 const VERSION_LOOKUP_TIMEOUT_MS = 8000;
+
+/** Only `loggedOut` (401) is immediately unrecoverable; transient `badSession` (500) / `multideviceMismatch` (411) get retries before wiping credentials. */
+export function isWhatsAppSessionUnusable(
+  statusCode: number | undefined,
+  consecutiveBadSessionCount: number,
+  reasons: { loggedOut: number; badSession: number; multideviceMismatch: number },
+): boolean {
+  if (statusCode === reasons.loggedOut) return true;
+  if (statusCode === reasons.badSession || statusCode === reasons.multideviceMismatch) {
+    return consecutiveBadSessionCount >= MAX_BAD_SESSION_ATTEMPTS;
+  }
+  return false;
+}
 
 // Helper to notify all renderer windows about WhatsApp state changes
 function broadcastWhatsAppState() {
@@ -117,7 +133,11 @@ async function startWhatsAppConnection(): Promise<void> {
     });
     sock = thisSock;
 
-    thisSock.ev.on('creds.update', saveCreds);
+    thisSock.ev.on('creds.update', () => {
+      credsSaveQueue = credsSaveQueue.then(() => saveCreds()).catch((err) => {
+        console.error('[WhatsApp] Failed to save credentials:', err);
+      });
+    });
 
     thisSock.ev.on('connection.update', async (update: Partial<import('@whiskeysockets/baileys', { with: { 'resolution-mode': 'import' } }).ConnectionState>) => {
       // Events from a socket that was replaced or logged out must not touch the current state.
@@ -138,10 +158,13 @@ async function startWhatsAppConnection(): Promise<void> {
 
       if (connection === 'close') {
         const statusCode = (lastDisconnect?.error as { output?: { statusCode?: number } })?.output?.statusCode;
-        // These sessions can never log in again; keeping them means WhatsApp never offers a new QR.
-        const sessionUnusable = statusCode === DisconnectReason.loggedOut
-          || statusCode === DisconnectReason.badSession
-          || statusCode === DisconnectReason.multideviceMismatch;
+        if (statusCode === DisconnectReason.badSession || statusCode === DisconnectReason.multideviceMismatch) {
+          badSessionAttempts++;
+        } else {
+          badSessionAttempts = 0;
+        }
+        // Only wipe credentials on explicit logout (401) or repeated consecutive 500/411 failures; a single 500 often happens after sleep/wake.
+        const sessionUnusable = isWhatsAppSessionUnusable(statusCode, badSessionAttempts, DisconnectReason);
         const shouldReconnect = !sessionUnusable;
         console.log(`[WhatsApp] Connection closed. Reason code: ${statusCode}, Reconnecting: ${shouldReconnect}`);
 
@@ -151,6 +174,7 @@ async function startWhatsAppConnection(): Promise<void> {
         sock = null;
 
         if (sessionUnusable) {
+          badSessionAttempts = 0;
           console.log('[WhatsApp] Session is no longer valid. Clearing session files...');
           try {
             fs.rmSync(sessionDir, { recursive: true, force: true });
@@ -178,6 +202,7 @@ async function startWhatsAppConnection(): Promise<void> {
       } else if (connection === 'open') {
         console.log('[WhatsApp] Connection established successfully! QR scanned, waiting for session sync...');
         reconnectAttempts = 0;
+        badSessionAttempts = 0;
         currentQrBase64 = null;
 
         // Transition to syncing state - QR scanned, now waiting for session to fully stabilize
@@ -201,9 +226,18 @@ async function startWhatsAppConnection(): Promise<void> {
   } catch (error) {
     console.error('[WhatsApp] startWhatsAppConnection error:', error);
     if (generation !== connectGeneration) return;
-    connectionStatus = 'disconnected';
     currentQrBase64 = null;
     lastError = `WhatsApp could not start: ${(error as Error)?.message || String(error)}`;
+    const hasSavedCreds = fs.existsSync(path.join(getWhatsAppSessionDir(), 'creds.json'));
+    if (hasSavedCreds) {
+      connectionStatus = 'connecting';
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        startWhatsAppConnection().catch(() => {});
+      }, 30000);
+    } else {
+      connectionStatus = 'disconnected';
+    }
     broadcastWhatsAppState();
   }
 }
@@ -217,6 +251,7 @@ async function logoutWhatsApp(): Promise<{ success: boolean; error?: string }> {
       reconnectTimer = null;
     }
     reconnectAttempts = 0;
+    badSessionAttempts = 0;
     lastError = null;
     if (sock) {
       const current = sock;
@@ -424,6 +459,16 @@ export function initWhatsAppIpc(): void {
   if (fs.existsSync(credsFile)) {
     console.log('[WhatsApp] Found existing credentials, connecting in background...');
     startWhatsAppConnection().catch(() => {});
+  }
+
+  if (typeof powerMonitor?.on === 'function') {
+    powerMonitor.on('resume', () => {
+      if (fs.existsSync(credsFile) && connectionStatus !== 'connected' && connectionStatus !== 'syncing') {
+        console.log('[WhatsApp] System resumed from sleep, reconnecting...');
+        reconnectAttempts = 0;
+        startWhatsAppConnection().catch(() => {});
+      }
+    });
   }
 
   ipcMain.handle('whatsapp:getStatus', () => {

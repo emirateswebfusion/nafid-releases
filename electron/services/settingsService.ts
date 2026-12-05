@@ -29,6 +29,21 @@ const LOCAL_DEVICE_SETTING_KEYS = [
   'billing_ui_config'
 ];
 
+function parseSettingValue(rawVal: string | null | undefined, key: string): unknown {
+  if (rawVal === undefined || rawVal === null) return null;
+  if (key === 'shop_gstin' || key === 'shop_phone') {
+    return rawVal.trim().replace(/^["']|["']$/g, '');
+  }
+  try {
+    let parsed = JSON.parse(rawVal);
+    if (typeof parsed === 'string') parsed = parsed.trim().replace(/^["']|["']$/g, '');
+    if (parsed && typeof parsed === 'object' && (parsed.error === 'Operation failed' || parsed.success === false)) return null;
+    return parsed;
+  } catch {
+    return String(rawVal).trim().replace(/^["']|["']$/g, '');
+  }
+}
+
 /** IPC `settings:getAll` */
 export function getAll({ tenant_id }: { tenant_id: string }) {
   try {
@@ -37,29 +52,17 @@ export function getAll({ tenant_id }: { tenant_id: string }) {
     const rows = settingsSql.findSettings(db).all(tid) as SettingRow[];
 
     const resultMap: Record<string, unknown> = {};
-    const parseVal = (rawVal: string | null | undefined, key: string) => {
-      if (rawVal === undefined || rawVal === null) return null;
-      if (key === 'shop_gstin') return rawVal.trim().replace(/^"|"$/g, '');
-      try {
-        let parsed = JSON.parse(rawVal);
-        if (typeof parsed === 'string') parsed = parsed.trim().replace(/^["']|["']$/g, '');
-        if (parsed && typeof parsed === 'object' && (parsed.error === 'Operation failed' || parsed.success === false)) return null;
-        return parsed;
-      } catch {
-        return String(rawVal).trim().replace(/^["']|["']$/g, '');
-      }
-    };
 
     for (const r of rows) {
       if (r.tenant_id === 'global') {
-        resultMap[r.key] = parseVal(r.value, r.key);
+        resultMap[r.key] = parseSettingValue(r.value, r.key);
       }
     }
     for (const r of rows) {
       if (r.tenant_id === tid && tid !== 'global') {
         const isLocal = LOCAL_DEVICE_SETTING_KEYS.includes(r.key);
         if (!isLocal || resultMap[r.key] === undefined) {
-          resultMap[r.key] = parseVal(r.value, r.key);
+          resultMap[r.key] = parseSettingValue(r.value, r.key);
         }
       }
     }
@@ -78,15 +81,7 @@ export function get({ tenant_id, key, tenant_only }: { tenant_id: string; key: s
       const tid = tenant_id || 'global';
       const row = settingsSql.findSettingsByKeyValue(db).get(tid, key) as SettingRow | null | undefined;
       if (row && row.value !== undefined) {
-        if (key === 'shop_gstin') return row.value.trim().replace(/^"|"$/g, '');
-        try {
-          let parsed = JSON.parse(row.value);
-          if (typeof parsed === 'string') parsed = parsed.trim().replace(/^["']|["']$/g, '');
-          if (parsed && typeof parsed === 'object' && (parsed.error === 'Operation failed' || parsed.success === false)) return null;
-          return parsed;
-        } catch {
-          return String(row.value).trim().replace(/^["']|["']$/g, '');
-        }
+        return parseSettingValue(row.value, key);
       }
       return null;
     }
@@ -113,19 +108,7 @@ export function get({ tenant_id, key, tenant_only }: { tenant_id: string; key: s
     }
 
     if (row && row.value !== undefined) {
-      if (key === 'shop_gstin') return row.value.trim().replace(/^"|"$/g, '');
-      try {
-        let parsed = JSON.parse(row.value);
-        if (typeof parsed === 'string') {
-          parsed = parsed.trim().replace(/^["']|["']$/g, '');
-        }
-        if (parsed && typeof parsed === 'object' && (parsed.error === 'Operation failed' || parsed.success === false)) {
-          return null;
-        }
-        return parsed;
-      } catch {
-        return String(row.value).trim().replace(/^["']|["']$/g, '');
-      }
+      return parseSettingValue(row.value, key);
     }
     return null;
   } catch (error) {
