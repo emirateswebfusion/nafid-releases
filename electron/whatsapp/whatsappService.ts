@@ -79,16 +79,28 @@ function formatToWhatsAppJid(phone: string): string {
   return `${cleaned}@s.whatsapp.net`;
 }
 
-// Baileys looks the current WhatsApp Web version up on raw.githubusercontent.com with no timeout. Where that host
-// is blocked or stalls, the QR never appeared; after the timeout we use the version bundled with Baileys instead.
+// Baileys' GitHub version lookup can return 404 or stall; query WhatsApp Web directly first, fall back to Baileys' lookup, and time out to the bundled version.
 export async function resolveWhatsAppVersion(
-  fetchLatest: () => Promise<{ version: [number, number, number] }>
+  fetchLatest: () => Promise<{ version: [number, number, number]; isLatest?: boolean }>,
+  fetchFallback?: () => Promise<{ version: [number, number, number]; isLatest?: boolean }>,
 ): Promise<[number, number, number] | undefined> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), VERSION_LOOKUP_TIMEOUT_MS); });
-  const latest = fetchLatest().then((r) => r.version).catch(() => undefined);
+  const lookup = async (): Promise<[number, number, number] | undefined> => {
+    try {
+      const primary = await fetchLatest();
+      if (primary?.version && primary.isLatest !== false) return primary.version;
+    } catch { /* fall through to fallback */ }
+    if (fetchFallback) {
+      try {
+        const fb = await fetchFallback();
+        if (fb?.version) return fb.version;
+      } catch { /* use bundled version */ }
+    }
+    return undefined;
+  };
   try {
-    return await Promise.race([latest, timeout]);
+    return await Promise.race([lookup(), timeout]);
   } finally {
     clearTimeout(timer);
   }
@@ -107,11 +119,11 @@ async function startWhatsAppConnection(): Promise<void> {
     broadcastWhatsAppState();
 
     const baileys = await getBaileys();
-    const { makeWASocket, DisconnectReason, useMultiFileAuthState: loadMultiFileAuthState, fetchLatestBaileysVersion } = baileys;
+    const { makeWASocket, DisconnectReason, useMultiFileAuthState: loadMultiFileAuthState, fetchLatestBaileysVersion, fetchLatestWaWebVersion } = baileys;
 
     const sessionDir = getWhatsAppSessionDir();
     const { state, saveCreds } = await loadMultiFileAuthState(sessionDir);
-    const version = await resolveWhatsAppVersion(fetchLatestBaileysVersion);
+    const version = await resolveWhatsAppVersion(fetchLatestWaWebVersion, fetchLatestBaileysVersion);
     if (generation !== connectGeneration) return;
 
     // Two live sockets on one session overwrite each other's QR and corrupt the saved credentials.
@@ -192,11 +204,17 @@ async function startWhatsAppConnection(): Promise<void> {
           }, timeout);
         } else {
           reconnectAttempts = 0;
-          lastError = 'Could not reach WhatsApp. Retrying connection in background...';
-          reconnectTimer = setTimeout(() => {
-            reconnectTimer = null;
-            startWhatsAppConnection();
-          }, 30000);
+          const hasRegisteredSession = Boolean(state.creds?.registered) && fs.existsSync(path.join(sessionDir, 'creds.json'));
+          if (hasRegisteredSession) {
+            lastError = 'Could not reach WhatsApp. Retrying connection in background...';
+            reconnectTimer = setTimeout(() => {
+              reconnectTimer = null;
+              startWhatsAppConnection();
+            }, 30000);
+          } else {
+            connectionStatus = 'disconnected';
+            lastError = 'Could not reach WhatsApp to generate a QR code. Check your internet connection and try again.';
+          }
         }
         broadcastWhatsAppState();
       } else if (connection === 'open') {
