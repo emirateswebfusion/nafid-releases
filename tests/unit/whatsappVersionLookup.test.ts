@@ -15,6 +15,14 @@ it('stops waiting for a stalled lookup so the QR can still be generated', async 
   await vi.advanceTimersByTimeAsync(8000);
   await expect(result).resolves.toBeUndefined();
 });
+it('falls back to the secondary version lookup when the primary returns isLatest: false', async () => {
+  await expect(
+    resolveWhatsAppVersion(
+      async () => ({ version: [2, 3000, 1], isLatest: false }),
+      async () => ({ version: [2, 3000, 2], isLatest: true }),
+    )
+  ).resolves.toEqual([2, 3000, 2]);
+});
 it('keeps WhatsApp credentials on transient badSession/multideviceMismatch and only wipes on loggedOut or repeated failures', () => {
   const reasons = { loggedOut: 401, badSession: 500, multideviceMismatch: 411 };
   expect(isWhatsAppSessionUnusable(401, 0, reasons)).toBe(true);
