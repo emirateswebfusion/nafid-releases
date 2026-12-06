@@ -1,3 +1,14 @@
+# Nafid POS v2.2.97
+
+## What's New
+
+- **WhatsApp QR Version Lookup Fix**: Queried WhatsApp Web version directly (`fetchLatestWaWebVersion`) with fallback and timeout handling to resolve 405 QR stalls, and surfaced a clear connection error when QR generation cannot reach WhatsApp without a registered session.
+- **WhatsApp Session & Shop Phone Preservation**: Retained WhatsApp sessions across transient connection/server errors with automatic reconnect on system wake, and preserved `shop_phone` formatting (including leading zeros) across settings reads, billing hooks, and printed receipts.
+- **Purchase Supplier Matching & Sync Self-Healing**: Required a linked supplier for purchase bills, added automatic party matching, and enabled self-healing for foreign-key sync cursors.
+- **Scan & Go & Billing Improvements**: Unified guest order modes and WhatsApp link sharing, gated the Scan & Go carts header button via billing UI configuration, and omitted separate tax lines on Bill of Supply and Estimate returns.
+
+**Download:** [Nafid-Setup-2.2.97.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.97/Nafid-Setup-2.2.97.exe)
+
 # Nafid POS v2.2.92
 
 ## What's New
