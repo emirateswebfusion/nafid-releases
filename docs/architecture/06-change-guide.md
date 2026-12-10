@@ -110,7 +110,7 @@ current source or a new installer; follow `release-validation.md` and verify the
 
 ## 6.4 Definition of done
 
-- [ ] `npm run verify` passes (tsc app, tsc electron, unit tests, architecture guard).
+- [ ] `npm run verify` passes (tsc app, tsc electron, unit tests, architecture guard, security gate).
 - [ ] `npm run lint:ratchet` does not report growth.
 - [ ] No new `window.electronAPI` outside `src/data/`, no new `any`, no file over budget, baselines did not grow.
 - [ ] New/changed rules have unit tests; nothing was copy-pasted.
@@ -121,9 +121,10 @@ current source or a new installer; follow `release-validation.md` and verify the
 
 ```bash
 npm run dev            # vite + electron
-npm run verify         # tsc -b + electron typecheck + vitest + architecture guard
+npm run verify         # tsc -b + electron typecheck + vitest + architecture guard + security gate
 npm test               # vitest run
 npm run check:arch     # architecture guard only
+npm run check:security # pre-push security gate only
 npm run lint:ratchet   # lint debt must not grow (npm run lint alone is not a gate)
 npm run build          # tsc + vite build + electron tsc
 npm run package:win    # rebuild natives + build + electron-builder
