@@ -38,6 +38,7 @@ export const insertInvoices = (db: Db) => db.prepare(`
       @notes, @description, @counts_in_revenue, @bill_purpose, @stock_applied
     )
     ON CONFLICT(invoice_id) DO UPDATE SET
+      invoice_number = EXCLUDED.invoice_number,
       customer_name = EXCLUDED.customer_name,
       customer_phone = EXCLUDED.customer_phone,
       customer_gstin = EXCLUDED.customer_gstin,

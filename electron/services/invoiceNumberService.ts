@@ -43,7 +43,9 @@ export async function requestServerInvoiceNumber(
   try {
     const terminalCode = getOrInitTerminalCode(db);
 
-    let prefix = isVatCountry(getStoreCountrySetting(db, tenantId)) && configKey === 'gst_invoice_counter_config' ? 'VAT-' : `${terminalCode}-`;
+    let prefix = configKey === 'gst_invoice_counter_config'
+      ? (isVatCountry(getStoreCountrySetting(db, tenantId)) ? 'VAT-' : 'GST-')
+      : `${terminalCode}-`;
     if (configKey !== 'invoice_counter_config') {
       const prefixRow: SettingRow = invoiceNumberSql.findSettingsByKey(db).get('global', configKey) as SettingRow;
       if (prefixRow) {
@@ -58,7 +60,11 @@ export async function requestServerInvoiceNumber(
 
     prefix = profileInvoicePrefix(getStoreCountrySetting(db, tenantId), configKey, prefix);
     if (series === 'gst_b2b' || series === 'gst_b2c') {
-      const tripleSeriesRow: SettingRow = invoiceNumberSql.findSettingsByKey(db).get('global', 'three_invoice_series') as SettingRow;
+      const tripleSeriesRow = (
+        (tenantId && tenantId !== 'global' ? invoiceNumberSql.findSettingsByKey(db).get(tenantId, 'three_invoice_series') : undefined)
+        || invoiceNumberSql.findSettingsByKey(db).get('global', 'three_invoice_series')
+        || invoiceNumberSql.findOneSettingByKey(db).get('three_invoice_series')
+      ) as SettingRow | undefined;
       const tripleSeries = tripleSeriesRow ? JSON.parse(tripleSeriesRow.value) : null;
       if (tripleSeries && tripleSeries.enabled) {
         const code = series === 'gst_b2b' ? tripleSeries.b2bPrefix : tripleSeries.b2cPrefix;

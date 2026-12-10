@@ -470,18 +470,14 @@ export function useSettingsLoader(ctx: UseSettingsLoaderContext) {
         if (pbCfg.counter) finalPurchaseBillStart = pbCfg.counter;
       }
 
-      let finalTripleSeries = false;
-      let finalB2bPrefix = '';
-      let finalB2bStart: number | string = 1;
-      let finalB2cPrefix = '';
-      let finalB2cStart: number | string = 1;
-
-      const tripleSeries = allSettings['three_invoice_series'];
+      let finalTripleSeries = true, finalB2bPrefix = 'B2B', finalB2bStart: number | string = 1, finalB2cPrefix = 'B2C', finalB2cStart: number | string = 1;
+      const rawTriple = allSettings['three_invoice_series'];
+      const tripleSeries = (typeof rawTriple === 'string' ? (() => { try { return JSON.parse(rawTriple); } catch { return null; } })() : rawTriple) as { enabled?: boolean; b2bPrefix?: string; b2bStartNumber?: string | number; b2cPrefix?: string; b2cStartNumber?: string | number } | null | undefined;
       if (tripleSeries && typeof tripleSeries === 'object') {
-        finalTripleSeries = Boolean(tripleSeries.enabled);
-        if (tripleSeries.b2bPrefix) finalB2bPrefix = String(tripleSeries.b2bPrefix);
+        finalTripleSeries = tripleSeries.enabled !== undefined ? Boolean(tripleSeries.enabled) : true;
+        finalB2bPrefix = tripleSeries.b2bPrefix ? String(tripleSeries.b2bPrefix) : '';
         if (tripleSeries.b2bStartNumber) finalB2bStart = tripleSeries.b2bStartNumber;
-        if (tripleSeries.b2cPrefix) finalB2cPrefix = String(tripleSeries.b2cPrefix);
+        finalB2cPrefix = tripleSeries.b2cPrefix ? String(tripleSeries.b2cPrefix) : '';
         if (tripleSeries.b2cStartNumber) finalB2cStart = tripleSeries.b2cStartNumber;
       } else {
         const dualSeries = allSettings['dual_invoice_series'];

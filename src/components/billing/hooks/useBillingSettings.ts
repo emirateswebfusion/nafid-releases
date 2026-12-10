@@ -18,7 +18,7 @@ export function useBillingSettings() {
   const [loyaltyRedemptionRate, setLoyaltyRedemptionRate] = useState(1);
   const [loyaltyAwardOnPending, setLoyaltyAwardOnPending] = useState(false);
   const [showDescriptionState, setShowDescriptionState] = useState(true);
-  const [enableThreeInvoiceSeries, setEnableThreeInvoiceSeries] = useState(false);
+  const [enableThreeInvoiceSeries, setEnableThreeInvoiceSeries] = useState(true);
   const [enableScrap, setEnableScrap] = useState(true);
   const [showCashRegister, setShowCashRegister] = useState(false);
   const [enableRealPaperStock, setEnableRealPaperStock] = useState(true);
