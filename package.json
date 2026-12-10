@@ -21,10 +21,11 @@
     "lint:unused": "npx --yes knip@5 --include files,exports,dependencies,devDependencies,unlisted,duplicates",
     "lint:baseline": "node scripts/lint-ratchet.mjs --update",
     "check:arch": "node scripts/check-architecture.mjs",
+    "check:security": "node scripts/check-security.mjs",
     "typecheck:electron": "tsc -p tsconfig.electron.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "tsc -b && npm run typecheck:electron && npm run test && npm run check:arch",
+    "verify": "tsc -b && npm run typecheck:electron && npm run test && npm run check:arch && npm run check:security",
     "preview": "vite preview"
   },
   "dependencies": {
