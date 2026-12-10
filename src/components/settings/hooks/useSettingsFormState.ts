@@ -104,10 +104,10 @@ export function useSettingsFormState() {
   const [shopClosingConfig, setShopClosingConfig] = useState<ShopClosingOverviewConfig>(DEFAULT_SHOP_CLOSING_CONFIG);
   const [terminalCode, setTerminalCode] = useState('POS1');
   const [invoiceStartNumber, setInvoiceStartNumber] = useState<number | string>(1);
-  const [enableThreeInvoiceSeries, setEnableThreeInvoiceSeries] = useState(false);
-  const [b2bPrefix, setB2bPrefix] = useState('');
+  const [enableThreeInvoiceSeries, setEnableThreeInvoiceSeries] = useState(true);
+  const [b2bPrefix, setB2bPrefix] = useState('B2B');
   const [b2bStartNumber, setB2bStartNumber] = useState<number | string>(1);
-  const [b2cPrefix, setB2cPrefix] = useState('');
+  const [b2cPrefix, setB2cPrefix] = useState('B2C');
   const [b2cStartNumber, setB2cStartNumber] = useState<number | string>(1);
   const [gstProfitPercentage, setGstProfitPercentage] = useState<number>(30);
   const [gstConversionTaxInclusive, setGstConversionTaxInclusive] = useState<boolean>(false);

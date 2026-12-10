@@ -64,7 +64,10 @@ export function checkout(payload: CheckoutPayload) {
 
   // Collision guard: if invoice_number is missing or already taken by another invoice, generate a guaranteed unique number
   let finalInvoiceNumber = invoice.invoice_number;
-  const tripleSeriesRow: SettingRow = invoicesSql.findSettingsByKey(db).get('global', 'three_invoice_series') as SettingRow;
+  const tripleSeriesRow = (
+    (tenantId && tenantId !== 'global' ? invoicesSql.findSettingsByKey(db).get(tenantId, 'three_invoice_series') : undefined)
+    || invoicesSql.findSettingsByKey(db).get('global', 'three_invoice_series')
+  ) as SettingRow | undefined;
   let isTripleSeries = false;
   if (tripleSeriesRow && tripleSeriesRow.value) {
     try { isTripleSeries = Boolean(JSON.parse(tripleSeriesRow.value).enabled); } catch { /* ignore */ }
