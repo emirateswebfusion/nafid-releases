@@ -2,6 +2,7 @@ import { readAuthPayload, readOfflineSession } from '../services/authStorage.js'
 export { readAuthPayload, getConfigPath, getEncryptedPath, getOfflineSessionPath, decrypt } from '../services/authStorage.js';
 import { getDb } from '../db/localDb.js';
 import { LAN_PLACEHOLDER_TOKEN } from './syncAuth.js';
+import { syncState } from './syncState.js';
 import { getTotalPendingRecords } from './syncProgress.js';
 import * as syncConfigSql from '../db/statements/sync/syncConfig.js';
 
@@ -111,7 +112,7 @@ export function getSyncIntervalMs(): number {
       if (parsed.syncFrequency === 'NORMAL') return 60000;
     }
     const pendingCount = getTotalPendingRecords(db, tenantId);
-    if (pendingCount > 0) {
+    if (pendingCount > 0 && syncState.unchangedPendingCycles < 3) {
       return 15000;
     }
   } catch { /* ignore */ }

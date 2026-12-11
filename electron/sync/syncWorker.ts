@@ -91,7 +91,6 @@ async function triggerFastLightweightBillPull() {
   if (config && (!cloudTokenUnusable(config.jwt_token) || endpoints.primaryRoute === 'LAN')) {
     syncState.fastInvoicePullInProgress = true;
     try {
-      if (outboxEnabled(config.tenant_id)) { await runSyncCycle(); return; }
       const res = await pullLightweightPendingBills(config.jwt_token, config.tenant_id);
       if (res.success) {
         syncState.consecutiveFastPullFailures = 0;
@@ -170,7 +169,7 @@ function idleCycleSkippable(): boolean {
     return shouldSkipIdleCycle({
       route: getSyncEndpoints().primaryRoute,
       restaurantMode: restaurantModeEnabled(config.tenant_id),
-      pendingRecords: getTotalPendingRecords(getDb(), config.tenant_id),
+      pendingRecords: syncState.unchangedPendingCycles >= 3 ? 0 : getTotalPendingRecords(getDb(), config.tenant_id),
       idleSeconds: powerMonitor.getSystemIdleTime(),
       lastCycleAt: syncState.lastCycleAt,
       now: Date.now(),
