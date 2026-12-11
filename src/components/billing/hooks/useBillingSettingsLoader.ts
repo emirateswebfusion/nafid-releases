@@ -125,7 +125,7 @@ export function useBillingSettingsLoader(ctx: UseBillingSettingsLoaderContext) {
     getSetting({ tenant_id: tenantId || 'global', key: 'auto_print_barcode' }).then((v) => {
       if (v !== null && v !== undefined) setAutoPrintBarcode(Boolean(v));
     });
-    getSetting<{ enabled?: boolean } | string>({ tenant_id: 'global', key: 'three_invoice_series' }).then((raw) => {
+    getSetting<{ enabled?: boolean } | string>({ tenant_id: tenantId || 'global', key: 'three_invoice_series' }).then((raw) => {
       let v = raw;
       if (typeof v === 'string') { try { v = JSON.parse(v); } catch { /* ignore */ } }
       if (v && typeof v === 'object' && v.enabled !== undefined) setEnableThreeInvoiceSeries(Boolean(v.enabled));
