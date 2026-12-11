@@ -1,3 +1,12 @@
+# Nafid POS v2.2.100
+
+## What's New
+
+- **Cloud Sync Egress & Delta-Pull Optimization**: Enabled `keys_only` delta-pull requests, fixed `cloud_check_cursor` tracking in `checkCloudStatus`, and initialized cursors for empty synced tables so no-change sync cycles skip redundant downloads cleanly.
+- **Lightweight Pending Bill Poll & Stuck Pending Backoff**: Kept `triggerFastLightweightBillPull` lightweight even when the outbox is enabled, and added `unchangedPendingCycles` backoff so stuck pending records do not lock terminals into a 15-second sync loop or block idle cycle skipping.
+
+**Download:** [Nafid-Setup-2.2.100.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.100/Nafid-Setup-2.2.100.exe)
+
 # Nafid POS v2.2.99
 
 ## What's New
