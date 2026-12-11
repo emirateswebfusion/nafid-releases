@@ -1,3 +1,13 @@
+# Nafid POS v2.2.99
+
+## What's New
+
+- **Tenant-Scoped Triple Invoice Series Lookup**: Billing settings now read the tenant-scoped `three_invoice_series` configuration before falling back to `global`, ensuring shop-specific B2B/B2C series settings apply reliably.
+- **GST Invoice Series & Multi-Terminal Sync**: Prevented GST invoice prefixes from falling back to the generic terminal code, defaulting to `GST-` (or `VAT-` in VAT countries), and synchronized `invoice_number` updates during invoice conflict upserts.
+- **Automated Pre-Push Security Gate**: Added `check:security` (`scripts/check-security.mjs`) to enforce security checks before pushing releases.
+
+**Download:** [Nafid-Setup-2.2.99.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.99/Nafid-Setup-2.2.99.exe)
+
 # Nafid POS v2.2.97
 
 ## What's New
