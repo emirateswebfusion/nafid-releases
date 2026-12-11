@@ -24,4 +24,6 @@ export const syncState = {
   pullProgressCtx: null as { done: number; total: number } | null,
   /** Start time (ms) of the last sync cycle that ran; the idle request budget measures from it. */
   lastCycleAt: 0 as number,
+  lastPendingCount: 0 as number,
+  unchangedPendingCycles: 0 as number,
 };

@@ -446,6 +446,9 @@ export async function pullPaginated(opts: {
     if (failed) pullMetadata.write(getDb()).run(pendingKey, '1');
     else getDb().transaction(() => {
       if (maxTs && count > 0) syncTransportSql.insertSyncMeta(getDb()).run(cursorKey(opts.tenantId, opts.table), maxTs);
+      else if (count === 0 && !getMeta(cursorKey(opts.tenantId, opts.table))) {
+        syncTransportSql.insertSyncMeta(getDb()).run(cursorKey(opts.tenantId, opts.table), '1970-01-01T00:00:00.001Z');
+      }
       pullMetadata.remove(getDb()).run(pendingKey);
     })();
   } catch { failed = true; try { pullMetadata.write(getDb()).run(pendingKey, '1'); } catch { /* Retain the previous cursor on metadata failure. */ } }

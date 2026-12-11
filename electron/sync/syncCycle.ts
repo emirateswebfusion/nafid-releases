@@ -127,7 +127,7 @@ export async function unifiedDeltaPull(token: string, tenantId: string): Promise
         'Content-Type': 'application/json',
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ since: sinceMap }),
+      body: JSON.stringify({ since: sinceMap, keys_only: true }),
       signal: AbortSignal.timeout(15000),
     });
 
@@ -398,15 +398,19 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
         for (const t of syncCheckTables) {
           const ts = getMeta(cursorKey(tenant_id, t));
           if (ts) {
-            if (!latestPulledTs || new Date(ts).getTime() < new Date(latestPulledTs).getTime()) {
+            if (!latestPulledTs || new Date(ts).getTime() > new Date(latestPulledTs).getTime()) {
               latestPulledTs = ts;
             }
           }
         }
-        if (latestPulledTs && !hasMissingCatalogCursor) {
-          const statusCheck = await checkCloudStatus(jwt_token, tenant_id, latestPulledTs);
+        const checkCursorKey = `cloud_check_cursor:${tenant_id}`;
+        const cloudCheckSince = getMeta(checkCursorKey) || (!hasMissingCatalogCursor ? latestPulledTs : null);
+        let statusCheckMaxTs: string | null = null;
+        if (cloudCheckSince) {
+          const statusCheck = await checkCloudStatus(jwt_token, tenant_id, cloudCheckSince);
+          statusCheckMaxTs = statusCheck.maxUpdatedAt ?? null;
           if (statusCheck.success && !statusCheck.hasChanges) {
-            console.log(`[SyncWorker] ⚡ Cloud check-status: 0 changes detected since ${latestPulledTs}. Skipping pull phase.`);
+            console.log(`[SyncWorker] ⚡ Cloud check-status: 0 changes detected since ${cloudCheckSince}. Skipping pull phase.`);
             if (dataUpdated) notifyRenderer('account-sequence-download');
             const notice = accountSyncNotice(getDb(), tenant_id);
             notifyPercent(100, notice || 'Sync completed', sender);
@@ -420,6 +424,7 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
         if (deltaRes.success) {
           if (deltaRes.dataUpdated) dataUpdated = true;
           if (!deltaRes.warrantiesPulled && await pullWarranties(jwt_token, tenant_id)) dataUpdated = true;
+          setMeta(checkCursorKey, statusCheckMaxTs || new Date().toISOString());
           notifyPercent(100, 'Sync completed', sender);
         } else {
           // Fallback to legacy parallel pull if unified delta-pull endpoint is unavailable
@@ -475,6 +480,18 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
       if (notice) notifyPercent(100, notice, sender);
       notifyCycleComplete(sender);
     } finally {
+      try {
+        const cfg = getAuthConfig();
+        if (cfg?.tenant_id) {
+          const remaining = getTotalPendingRecords(getDb(), cfg.tenant_id);
+          if (remaining > 0 && remaining === syncState.lastPendingCount) {
+            syncState.unchangedPendingCycles++;
+          } else {
+            syncState.unchangedPendingCycles = 0;
+          }
+          syncState.lastPendingCount = remaining;
+        }
+      } catch { /* ignore */ }
       syncState.syncInProgress = false;
       syncState.syncPromise = null;
     }
