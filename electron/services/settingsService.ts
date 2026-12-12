@@ -14,6 +14,7 @@ const LOCAL_DEVICE_SETTING_KEYS = [
   'return_counter',
   'scrap_invoice_counter',
   'quotation_counter',
+  'purchase_bill_counter',
   'barcode_printer_config',
   'receipt_printer_config',
   'a4_printer_config',

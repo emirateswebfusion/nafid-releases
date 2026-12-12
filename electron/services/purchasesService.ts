@@ -42,25 +42,17 @@ function getNextOrPeekPurchaseBillNumber(
     } catch { /* ignore */ }
   }
 
-  // 2. If no explicit prefix was configured in settings, inspect existing purchase bills for this tenant
+  // 2. Inspect existing purchase bills for this tenant, scoped strictly to this terminal's prefix
   const existingBills: PurchaseBillRow[] = purchasesSql.findPurchaseBills(db).all(effectiveTenant) as PurchaseBillRow[];
 
-  if ((!row || prefix === defaultPrefix) && existingBills.length > 0) {
-    for (const b of existingBills) {
-      const match = String(b.bill_number || '').match(/^([A-Z0-9]+-PUR-)/i);
-      if (match) {
-        prefix = match[1].toUpperCase();
-        break;
-      }
-    }
-  }
-
   const isEstimate = (billType || '').toUpperCase() === 'ESTIMATE';
+  const normalizedPrefix = prefix.toUpperCase();
 
-  // 3. Scan existing bills for the maximum used numeric counter in this series
+  // 3. Scan existing bills in this terminal's prefix series for the maximum used numeric counter
   let maxUsed = 0;
   for (const b of existingBills) {
     const numStr = String(b.bill_number || '');
+    if (!numStr.toUpperCase().startsWith(normalizedPrefix)) continue;
     const isEstBill = numStr.endsWith('-EST') || (b.bill_type || '').toUpperCase() === 'ESTIMATE';
 
     // GST series matches non-EST bills; Estimate series matches EST bills

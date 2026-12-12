@@ -838,3 +838,10 @@ A checked confirmation authorizes only the exact bounded pending account recover
 5. **Bill deletion**: `deletePurchaseBill` retires prior `party_ledger` entries (calling `recalcPartyBalances`), deletes all matching `cash_transactions`, restores cash drawer funds, and reconciles the drawer session.
 6. **Window notification & sync**: Following create, update, or delete, `purchasesService` broadcasts `sync:data-updated` to renderer windows and invokes `triggerUrgentCashSync()` and `runInitialSync()`.
 Coverage: `tests/unit/purchasePaymentSync.test.ts`.
+
+## Purchase bill numbering terminal isolation
+
+`electron/services/purchasesService.ts` (`getNextOrPeekPurchaseBillNumber`) and `LOCAL_DEVICE_SETTING_KEYS` govern multi-terminal purchase bill numbering:
+1. **Terminal-scoped prefix & counter**: Purchase bill numbers default to `<terminalCode>-PUR-<NNN>` (or `<terminalCode>-PUR-<NNN>-EST` for estimates). `getNextOrPeekPurchaseBillNumber` never adopts another terminal's prefix from synced `purchase_bills` and scopes its `maxUsed` scan strictly to bills matching this terminal's `prefix`.
+2. **Device-local counter setting**: `purchase_bill_counter` is included in `LOCAL_DEVICE_SETTING_KEYS` / local-only exclusions (`electron/sync/entities/settingsSync.ts`, `electron/services/settingsService.ts`, `electron/sync/localHostServer.ts`, `electron/db/statements/sync/localHostServer.ts`) so Cloud and LAN settings sync never overwrite another terminal's local prefix or counter.
+Coverage: `tests/unit/purchaseBillNumberingIsolation.test.ts`.
