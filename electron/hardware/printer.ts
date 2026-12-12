@@ -7,87 +7,11 @@ import { buildReceiptHtml } from './receiptHtml.js';
 import { getSharedA4Html, setSharedA4Html, clearSharedA4Html } from '../whatsapp/sharedPrintHtml.js';
 import { ESC_INIT, ESC_BOLD_ON, ESC_BOLD_OFF, ESC_DENSITY, ESC_CUT, ESC_FEED_4, ESC_DRAWER_KICK, ESC_POS_HEADER, sanitizeForEscPos, sendToNetworkPrinter } from './escPos.js';
 import type { BulkPrintItem } from './printingTypes.js';
-
-function getPrinterConfig(tenantId: string, type: 'barcode' | 'receipt' = 'barcode') {
-  try {
-    const db = getDb();
-    const key = type === 'receipt' ? 'receipt_printer_config' : 'barcode_printer_config';
-    const tid = tenantId || 'global';
-
-    let row: Record<string, unknown> = (printerSql.findSettingsByKey(db).get(tid, key) as Record<string, unknown>);
-    if (!row && tid !== 'global') {
-      row = (printerSql.findSettingsByKeyValue(db).get(key) as Record<string, unknown>);
-    }
-    if (!row) {
-      row = (printerSql.findOneSettingByKey(db).get(key) as Record<string, unknown>);
-    }
-    if (row) {
-      try { return JSON.parse((row.value as string)); } catch { /* ignore */ }
-    }
-    
-    // Fallback to legacy printer_config
-    let legacyRow: Record<string, unknown> = (printerSql.findSettingsByKeyPrinterConfig(db).get(tid) as Record<string, unknown>);
-    if (!legacyRow && tid !== 'global') {
-      legacyRow = (printerSql.findSettingsByKeyPrinterConfig2(db).get() as Record<string, unknown>);
-    }
-    if (!legacyRow) {
-      legacyRow = (printerSql.findOneSettingByKeyPrinterConfig(db).get() as Record<string, unknown>);
-    }
-    if (legacyRow) {
-      try {
-        const parsed = JSON.parse((legacyRow.value as string));
-        if (parsed && parsed.ip === '192.168.1.100') return { type: 'none' };
-        return parsed;
-      } catch { /* ignore */ }
-    }
-    return { type: 'none' };
-  } catch {
-    return { type: 'none' };
-  }
-}
+import { getPrinterConfig, getPrintFormatConfig, getLabelCodeType } from './printerConfig.js';
 
 let currentBulkPrintItems: BulkPrintItem[] = [];
 let currentReceiptText: string = '';
 let currentA4Html: string = '';
-
-function getPrintFormatConfig(tenantId: string) {
-  try {
-    const db = getDb();
-    const row: Record<string, unknown> = (printerSql.findSettingsByKeyPrintFormat(db).get(tenantId || 'global') as Record<string, unknown>);
-    if (row) {
-      try {
-        const parsed = JSON.parse((row.value as string));
-        if (typeof parsed === 'string') return { format: parsed };
-        return parsed;
-      } catch {
-        return { format: row.value };
-      }
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function getLabelCodeType(tenantId: string): string {
-  try {
-    const db = getDb();
-    const row: Record<string, unknown> = (printerSql.findSettingsByKeyLabelCodeType(db).get(tenantId || 'global', 'label_code_type') as Record<string, unknown>);
-    if (row) {
-      let val: unknown = (row.value as Record<string, unknown>);
-      try {
-        const parsed = JSON.parse((row.value as string));
-        if (typeof parsed === 'string') val = parsed;
-      } catch {
-        // Value is a raw (non-JSON) string, e.g. cloud-synced 'qrcode' — use as-is
-      }
-      if (val === 'barcode' || val === 'qrcode') return val;
-    }
-    return 'barcode';
-  } catch {
-    return 'barcode';
-  }
-}
 
 export function initPrinter() {
   ipcMain.handle('hardware:getBulkPrintItems', () => currentBulkPrintItems);
@@ -392,7 +316,7 @@ function pendingPrint(setup: (resolve: () => void, reject: (reason: unknown) => 
   });
 }
 function printBarcodeUSB(barcode: string, deviceName: string, price?: number, name?: string, quantity: number = 1, widthMm?: number, heightMm?: number, columns?: number, sp?: number, spType?: string, codeType?: string): Promise<void> {
-  return pendingPrint(async (resolve, reject) => {
+  const runBatch = (batchQuantity: number): Promise<void> => pendingPrint(async (resolve, reject) => {
     const labelW = Math.max(20, Math.round(widthMm || 50));
     const labelH = Math.max(12, Math.round(heightMm || 25));
     const windowWidth = Math.max(80, Math.round(labelW * 96 / 25.4));
@@ -413,10 +337,10 @@ function printBarcodeUSB(barcode: string, deviceName: string, price?: number, na
     const codeTypeParam = `&codeType=${codeType || 'barcode'}`;
     const sizeParams = `&labelWidthMm=${labelW}&labelHeightMm=${labelH}`;
     if (app.isPackaged) {
-      printWindow.loadFile(path.join(__dirname, '../../dist/index.html'), { hash: `/print-barcode?barcode=${barcode}${price !== undefined ? `&price=${price}` : ''}${name ? `&name=${encodeURIComponent(name)}` : ''}&quantity=${quantity}&columns=${columns || 1}${sp !== undefined ? `&sp=${sp}` : ''}${spType ? `&spType=${spType}` : ''}${sizeParams}${codeTypeParam}` });
+      printWindow.loadFile(path.join(__dirname, '../../dist/index.html'), { hash: `/print-barcode?barcode=${barcode}${price !== undefined ? `&price=${price}` : ''}${name ? `&name=${encodeURIComponent(name)}` : ''}&quantity=${batchQuantity}&columns=${columns || 1}${sp !== undefined ? `&sp=${sp}` : ''}${spType ? `&spType=${spType}` : ''}${sizeParams}${codeTypeParam}` });
     } else {
       // Dev server URL — set ELECTRON_DEV_SERVER_URL in .env
-      printWindow.loadURL(`${process.env.ELECTRON_DEV_SERVER_URL || ''}/#/print-barcode?barcode=${barcode}${price !== undefined ? `&price=${price}` : ''}${name ? `&name=${encodeURIComponent(name)}` : ''}&quantity=${quantity}&columns=${columns || 1}${sp !== undefined ? `&sp=${sp}` : ''}${spType ? `&spType=${spType}` : ''}${sizeParams}${codeTypeParam}`);
+      printWindow.loadURL(`${process.env.ELECTRON_DEV_SERVER_URL || ''}/#/print-barcode?barcode=${barcode}${price !== undefined ? `&price=${price}` : ''}${name ? `&name=${encodeURIComponent(name)}` : ''}&quantity=${batchQuantity}&columns=${columns || 1}${sp !== undefined ? `&sp=${sp}` : ''}${spType ? `&spType=${spType}` : ''}${sizeParams}${codeTypeParam}`);
     }
     const timer = setTimeout(() => {
       if (!printWindow.isDestroyed()) {
@@ -437,6 +361,22 @@ function printBarcodeUSB(barcode: string, deviceName: string, price?: number, na
       }
     });
   });
+
+  const totalQty = Math.max(1, Math.floor(quantity || 1));
+  const colCount = Math.max(1, columns || 1);
+  // Keep each USB spool job <= 200 labels and aligned to column count so multi-column rolls have no blank gaps between batches.
+  const maxPerBatch = Math.max(colCount, Math.floor(200 / colCount) * colCount);
+  if (totalQty <= maxPerBatch) {
+    return runBatch(totalQty);
+  }
+  return (async () => {
+    let remaining = totalQty;
+    while (remaining > 0) {
+      const batchQty = Math.min(remaining, maxPerBatch);
+      await runBatch(batchQty);
+      remaining -= batchQty;
+    }
+  })();
 }
 function printBulkBarcodeUSB(items: BulkPrintItem[], deviceName: string, widthMm?: number, heightMm?: number, columns?: number, codeType?: string): Promise<void> {
   return pendingPrint(async (resolve, reject) => {

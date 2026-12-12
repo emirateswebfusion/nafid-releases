@@ -153,3 +153,46 @@ it('never sends a receipt to the spooler when print-ready height is missing or u
   expect(h.print).not.toHaveBeenCalled();
   expect(h.settled).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('paper length could not be measured') }));
 });
+
+it('splits large barcode jobs into column-aligned sequential batches', async () => {
+  const listeners = new Map<string, () => Promise<void>>();
+  const loadedBatches: number[] = [];
+  const print = vi.fn(async () => {});
+  let nextId = 1;
+  class Window {
+    webContents = { id: nextId++, once: vi.fn() };
+    isDestroyed = () => false;
+    close = vi.fn();
+    loadURL = vi.fn((url: string) => {
+      const m = url.match(/quantity=(\d+)/);
+      if (m) loadedBatches.push(Number(m[1]));
+    });
+    loadFile = vi.fn();
+  }
+  const invoke = runInNewContext(`${compiled}\nprintBarcodeUSB`, {
+    BrowserWindow: Window,
+    resolvePrinterDeviceName: async () => ({ deviceName: 'printer', actualNameUsed: 'printer' }),
+    executePrintWithFallback: print,
+    ipcMain: { once: (event: string, cb: () => Promise<void>) => listeners.set(event, cb) },
+    setTimeout: () => ({}),
+    clearTimeout: () => {},
+    app: { isPackaged: false },
+    process: { env: {} },
+    path: { join: (...parts: string[]) => parts.join('/') },
+    __dirname: '.',
+  }) as (...args: unknown[]) => Promise<void>;
+
+  const settled = vi.fn();
+  void invoke('267BY0GX', 'printer', 3050, 'FRUIT PLACKER 18', 2700, 50, 25, 3).then(() => settled('resolved'), err => settled(err));
+
+  for (let i = 1; i <= 14; i++) {
+    await flush();
+    await listeners.get(`print-ready-${i}`)!();
+  }
+  await flush();
+
+  expect(loadedBatches).toEqual([...Array(13).fill(198), 126]);
+  expect(loadedBatches.reduce((sum, n) => sum + n, 0)).toBe(2700);
+  expect(print).toHaveBeenCalledTimes(14);
+  expect(settled).toHaveBeenCalledWith('resolved');
+});
