@@ -1,5 +1,5 @@
 import { getCurrencyPrefix } from '../../utils/localization/storeProfile';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Barcode from 'react-barcode';
 import QRCode from 'qrcode';
 import { DEFAULT_CODE_TYPE, type CodeType } from '../../config/labelCodeTypes';
@@ -31,6 +31,8 @@ export function PrintBarcodeView({ barcode, price, sp, spType = 'SP', name, quan
   const [showShopName, setShowShopName] = useState(true);
   const [showShopNameReady, setShowShopNameReady] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [barcodeDataUrl, setBarcodeDataUrl] = useState<string | null>(null);
+  const barcodeTemplateRef = useRef<HTMLDivElement | null>(null);
 
   const params = getUrlParams();
   const labelWidthMm = parseInt(params.get('labelWidthMm') || '50', 10) || 50;
@@ -93,8 +95,13 @@ export function PrintBarcodeView({ barcode, price, sp, spType = 'SP', name, quan
       QRCode.toDataURL(barcode, { width: 120, margin: 1, color: { dark: '#000000', light: '#ffffff' } })
         .then(url => setQrDataUrl(url))
         .catch(console.error);
+      return;
     }
-  }, [barcode, codeType]);
+    const svg = barcodeTemplateRef.current?.querySelector('svg');
+    if (svg?.outerHTML) {
+      setBarcodeDataUrl(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg.outerHTML)}`);
+    }
+  }, [barcode, codeType, barcodeModuleWidth]);
 
   const readyToPrint = shopNameReady && showShopNameReady && (codeType !== 'qrcode' || !!qrDataUrl);
 
@@ -152,7 +159,11 @@ export function PrintBarcodeView({ barcode, price, sp, spType = 'SP', name, quan
                 )
               ) : (
                 <div style={{ display: 'flex', justifyContent: 'center', width: '100%', maxWidth: '100%', overflow: 'hidden' }}>
-                  <Barcode value={barcode} format="CODE128" width={barcodeModuleWidth} height={26} displayValue={false} margin={0} />
+                  {barcodeDataUrl ? (
+                    <img src={barcodeDataUrl} alt={barcode} style={{ maxWidth: '100%', height: '26px', display: 'block' }} />
+                  ) : (
+                    <Barcode value={barcode} format="CODE128" width={barcodeModuleWidth} height={26} displayValue={false} margin={0} />
+                  )}
                 </div>
               )}
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', width: '100%', maxWidth: '100%', marginTop: '1px', padding: '0 3px', boxSizing: 'border-box', overflow: 'hidden' }}>
@@ -182,6 +193,11 @@ export function PrintBarcodeView({ barcode, price, sp, spType = 'SP', name, quan
 
   return (
     <div style={{ width: labelWidthPx, minHeight: labelHeightPx, backgroundColor: 'white' }}>
+      {codeType !== 'qrcode' && (
+        <div ref={barcodeTemplateRef} style={{ display: 'none' }} aria-hidden="true">
+          <Barcode value={barcode} format="CODE128" width={barcodeModuleWidth} height={26} displayValue={false} margin={0} />
+        </div>
+      )}
       {pages}
     </div>
   );
