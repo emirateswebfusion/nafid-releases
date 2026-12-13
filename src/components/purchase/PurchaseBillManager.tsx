@@ -7,7 +7,8 @@ import { Save } from 'lucide-react';
 import clsx from 'clsx';
 import { v4 as uuidv4 } from 'uuid';
 import { useCloseOnEscape } from '../../hooks/useCloseOnEscape';
-import { isDesktopRuntime } from '../../data/client';
+import { isDesktopRuntime, hasBridge } from '../../data/client';
+import { bridgeEvents } from '../../data/events';
 import { partiesApi } from '../../data/parties';
 import { isAllowedInPurchase } from '../../data/partyRoles';
 import { purchasesApi } from '../../data/purchases';
@@ -223,6 +224,15 @@ export function PurchaseBillManager({ onClose, isRestricted: _isRestricted }: { 
     loadBills();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadBills is render-local; tenantId and searchQuery are the intended fetch triggers.
   }, [tenantId, searchQuery]);
+
+  useEffect(() => {
+    if (!isDesktopRuntime() || !hasBridge('onSyncDataUpdated') || !tenantId) return;
+    const unsub = bridgeEvents.onSyncDataUpdated(() => {
+      loadBills();
+    });
+    return () => { unsub?.(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadBills is render-local; re-subscribe only when tenantId changes.
+  }, [tenantId]);
 
   useEffect(() => {
     if (showAddForm && isDesktopRuntime() && tenantId) {

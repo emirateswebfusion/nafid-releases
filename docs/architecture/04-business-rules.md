@@ -839,6 +839,12 @@ A checked confirmation authorizes only the exact bounded pending account recover
 6. **Window notification & sync**: Following create, update, or delete, `purchasesService` broadcasts `sync:data-updated` to renderer windows and invokes `triggerUrgentCashSync()` and `runInitialSync()`.
 Coverage: `tests/unit/purchasePaymentSync.test.ts`.
 
+## Missing pull-cursor recovery & PurchaseBillManager sync refresh
+
+1. **Never skip `unifiedDeltaPull` when any table cursor is missing**: In `electron/sync/syncCycle.ts` (`runSyncCycle`), `cloudCheckSince` is forced to `null` whenever `hasMissingCatalogCursor` is `true`, and `cloud_check_cursor` is only advanced when `unifiedDeltaPull` completes without `incomplete` (missing) table cursors. Empty tables confirmed by `/api/sync/delta-pull` record their initial cursor so subsequent cycles can still use `checkCloudStatus`.
+2. **Purchase list live refresh**: `src/components/purchase/PurchaseBillManager.tsx` subscribes to `bridgeEvents.onSyncDataUpdated` to reload `purchase_bills` when background sync completes.
+Coverage: `tests/unit/syncMissingCursorRecovery.test.ts`.
+
 ## Purchase bill numbering terminal isolation
 
 `electron/services/purchasesService.ts` (`getNextOrPeekPurchaseBillNumber`) and `LOCAL_DEVICE_SETTING_KEYS` govern multi-terminal purchase bill numbering:
