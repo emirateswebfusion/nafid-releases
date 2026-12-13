@@ -1,3 +1,12 @@
+# Nafid POS v2.2.102
+
+## What's New
+
+- **Per-Terminal Purchase Bill Numbering Isolation**: Scoped `getNextOrPeekPurchaseBillNumber` strictly to each terminal's own prefix so purchase bill counters no longer adopt or collide with another terminal's prefix, and added `purchase_bill_counter` to `LOCAL_DEVICE_SETTING_KEYS` and LAN host exclusions so counters stay device-local across cloud and LAN syncs.
+- **USB Barcode Batch Printing & SVG Memoization**: Batched large USB barcode print jobs in `printBarcodeUSB` and memoized the rendered CODE128 barcode SVG as a reusable image in `PrintBarcodeView` (PR #146).
+
+**Download:** [Nafid-Setup-2.2.102.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.102/Nafid-Setup-2.2.102.exe)
+
 # Nafid POS v2.2.100
 
 ## What's New
