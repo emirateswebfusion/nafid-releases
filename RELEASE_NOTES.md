@@ -1,3 +1,12 @@
+# Nafid POS v2.2.103
+
+## What's New
+
+- **Terminal-Scoped Offline Tax Invoice Fallback**: Tagged offline fallback numbers for shared-prefix tax series (`GST-`, `VAT-`, `B2B-`, `B2C-`) with the terminal code (`<prefix><terminalCode>-`) under a dedicated `offline_<configKey>` counter during checkout and BoS-to-GST conversion, preventing cross-terminal duplicate invoice numbers while preserving online shared-prefix counters.
+- **Sync Upload Rejection Alerts**: Tracked failed sync uploads in `syncState.lastPushRejections` and surfaced clear completion notices when documents fail to upload due to duplicate bill/invoice numbers or other server rejections.
+
+**Download:** [Nafid-Setup-2.2.103.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.103/Nafid-Setup-2.2.103.exe)
+
 # Nafid POS v2.2.102
 
 ## What's New
