@@ -1,3 +1,11 @@
+# Nafid POS v2.2.106
+
+## What's New
+
+- **Thermal Receipt Print Spooler Compatibility**: Added a clean document title (`Nafid Receipt`) to thermal receipt HTML so Windows Print Spooler and `POS-80` thermal printer drivers receive a valid job name instead of a raw `data:text/html` URL.
+
+**Download:** [Nafid-Setup-2.2.106.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.106/Nafid-Setup-2.2.106.exe)
+
 # Nafid POS v2.2.105
 
 ## What's New

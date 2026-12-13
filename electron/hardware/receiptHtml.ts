@@ -244,6 +244,7 @@ export async function buildReceiptHtml(receiptText: string, widthMm: number, fon
 <html>
 <head>
 <meta charset="utf-8">
+<title>Nafid Receipt</title>
 <style>
   @page {
     size: auto;

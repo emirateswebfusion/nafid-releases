@@ -47,6 +47,10 @@ describe('thermal paper layout', () => {
     expect(dom.window.getComputedStyle(dom.window.document.body).left).toBe('2mm');
     expect(dom.window.getComputedStyle(dom.window.document.body).padding).toBe('0px');
   });
+  it('sets a clean document title so Windows spooler does not use the raw data URL as the job name', async () => {
+    const dom = new JSDOM(await buildReceiptHtml('Item     10.00', 80));
+    expect(dom.window.document.title).toBe('Nafid Receipt');
+  });
 });
 
 it('measures the receipt after assets load, without counting the viewport as paper', async () => {
