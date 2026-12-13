@@ -259,6 +259,14 @@ export async function pushBatch<T>(
       } else if (result.failed?.length > 0) {
         console.log(`${getSyncPrefix()} ${label}: 0 synced, ${result.failed_count ?? result.failed.length} failed. First error: ${result.failed[0].error}`);
       }
+      if (result.failed?.length > 0) {
+        const hasDup = result.failed.some(f => /duplicate key|unique constraint|already exists|uq_invoice_number|bill_number|quotation_number/i.test(String(f.error || '')));
+        const prev = syncState.lastPushRejections;
+        syncState.lastPushRejections = {
+          count: (prev?.count ?? 0) + (result.failed_count ?? result.failed.length),
+          duplicateNumber: Boolean(prev?.duplicateNumber || hasDup),
+        };
+      }
       onResult?.(result);
       return result.synced || [];
     } catch (err) {

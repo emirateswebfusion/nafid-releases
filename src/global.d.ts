@@ -235,7 +235,7 @@ export interface IElectronAPI {
     error?: string;
   }>;
   dbGetNextServerInvoiceNumber: (payload: { tenant_id: string; series?: string; start?: number }) => Promise<{ success: boolean; invoiceNumber?: string; error?: string; offline?: boolean }>;
-  dbGetNextInvoiceNumber: (payload: { tenant_id: string; prefix?: string; series?: string }) => Promise<{ success: boolean; invoiceNumber?: string; counter?: number; error?: string }>;
+  dbGetNextInvoiceNumber: (payload: { tenant_id: string; prefix?: string; series?: string; offlineFallback?: boolean }) => Promise<{ success: boolean; invoiceNumber?: string; counter?: number; error?: string }>;
   dbPeekNextInvoiceNumber: (payload: { tenant_id: string; series?: string }) => Promise<{ success: boolean; invoiceNumber?: string; counter?: number; prefix?: string; error?: string }>;
   dbFindCustomers: (params: { tenant_id: string; name?: string; phone?: string }) => Promise<Rows.CustomersRow[]>;
   dbGetParties: (tenant_id: string, includeDeleted?: boolean) => Promise<Party[]>;

@@ -180,7 +180,7 @@ export function createCheckoutHandler(ctx: CheckoutContext) {
         if (serverResult.success && serverResult.invoiceNumber) {
           invoice_number = serverResult.invoiceNumber;
         } else {
-          const localResult = await invoicesApi.getNextInvoiceNumber({ tenant_id: tenantId || 'global', series });
+          const localResult = await invoicesApi.getNextInvoiceNumber({ tenant_id: tenantId || 'global', series, offlineFallback: true });
           invoice_number = localResult.success && localResult.invoiceNumber
             ? localResult.invoiceNumber
             : `${terminalCodeState || 'POS1'}-${Date.now()}-${invoice_id.substring(0, 4).toUpperCase()}`;

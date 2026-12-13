@@ -101,7 +101,14 @@ export function notifyCycleComplete(sender?: WebContents, includeDownloads = tru
     try {
       const tenant = getAuthConfig()?.tenant_id;
       const notice = tenant ? accountSyncNotice(getDb(), tenant, includeDownloads) : null;
-      if (notice) notifyPercent(100, notice, target);
+      if (notice) {
+        notifyPercent(100, notice, target);
+      } else if (syncState.lastPushRejections && syncState.lastPushRejections.count > 0) {
+        const pushNotice = syncState.lastPushRejections.duplicateNumber
+          ? `${syncState.lastPushRejections.count} document${syncState.lastPushRejections.count === 1 ? '' : 's'} failed to upload due to duplicate bill/invoice numbers and need review.`
+          : `${syncState.lastPushRejections.count} record${syncState.lastPushRejections.count === 1 ? '' : 's'} failed to upload and are waiting to upload.`;
+        notifyPercent(100, pushNotice, target);
+      }
     } catch (error) {
       console.error('[SyncWorker] Account completion check failed:', error);
       notifyPercent(100, 'Account sync check failed; changes kept on this computer.', target);

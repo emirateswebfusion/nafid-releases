@@ -124,7 +124,8 @@ export function getGuaranteedNextInvoiceNumber(
   db: ServiceDb,
   tenantId: string,
   configKey: string = 'invoice_counter_config',
-  overrideDefaultPrefix?: string
+  overrideDefaultPrefix?: string,
+  offlineTerminalScope: boolean = false
 ): { invoiceNumber: string; counter: number; prefix: string } {
   const terminalCode = getOrInitTerminalCode(db);
   const fallbackPrefix = (
@@ -155,6 +156,29 @@ export function getGuaranteedNextInvoiceNumber(
 
   prefix = profileInvoicePrefix(getStoreCountrySetting(db, tenantId), configKey, prefix);
   const checkStmt = invoiceNumberSql.findOneInvoiceByInvoiceNumber(db);
+
+  // Offline fallback for shared-prefix tax series (GST-/VAT-/B2B-/B2C-): tag with terminalCode
+  // and store in a separate offline counter key so online shared-prefix config is preserved.
+  if (offlineTerminalScope && configKey !== 'invoice_counter_config') {
+    const offlinePrefix = prefix.toUpperCase().includes(terminalCode) ? prefix : `${prefix}${terminalCode}-`;
+    const offlineKey = `offline_${configKey}`;
+    const offlineRow: SettingRow = invoiceNumberSql.findSettingsByKey(db).get('global', offlineKey) as SettingRow;
+    let offlineCounter = 1;
+    if (offlineRow) {
+      try {
+        const parsed = JSON.parse(offlineRow.value);
+        if (typeof parsed.counter === 'number' && parsed.counter > 0) offlineCounter = parsed.counter;
+      } catch { /* ignore */ }
+    }
+    let candidate = `${offlinePrefix}${String(offlineCounter).padStart(3, '0')}`;
+    while (checkStmt.get(tenantId || 'global', candidate)) {
+      offlineCounter++;
+      candidate = `${offlinePrefix}${String(offlineCounter).padStart(3, '0')}`;
+    }
+    invoiceNumberSql.upsertSetting3(db).run(offlineKey, JSON.stringify({ prefix: offlinePrefix, counter: offlineCounter + 1 }));
+    return { invoiceNumber: candidate, counter: offlineCounter, prefix: offlinePrefix };
+  }
+
   let candidate = `${prefix}${String(counter).padStart(3, '0')}`;
 
   while (checkStmt.get(tenantId || 'global', candidate)) {

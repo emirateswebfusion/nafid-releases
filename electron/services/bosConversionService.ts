@@ -654,7 +654,7 @@ export async function convertBosToGst(payload: {
 
           const { invoiceNumber: newInvoiceNumber } = preallocatedInvoiceNumber
             ? { invoiceNumber: preallocatedInvoiceNumber }
-            : getGuaranteedNextInvoiceNumber(db, tid, configKey);
+            : getGuaranteedNextInvoiceNumber(db, tid, configKey, undefined, true);
 
           // 1. Create the GST invoice as a NEW row (copy) — the BoS stays intact.
           invoicesSql.insertInvoice3(db).run(
