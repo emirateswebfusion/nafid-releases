@@ -84,7 +84,7 @@ export function tableRowsQuery(db: Db, tableName: string, allCols: string[] | un
   } else if (tableName === 'settings') {
     const excludedKeys = [
       'terminal_code', 'invoice_counter_config', 'gst_b2b_invoice_counter_config', 'gst_b2c_invoice_counter_config',
-      'gst_invoice_counter_config', 'return_counter', 'scrap_invoice_counter', 'quotation_counter',
+      'gst_invoice_counter_config', 'return_counter', 'scrap_invoice_counter', 'quotation_counter', 'purchase_bill_counter',
       'barcode_printer_config', 'receipt_printer_config', 'a4_printer_config', 'scale_config', 'printer_config', 'network_sync_config',
       'auto_print_barcode', 'print_format', 'label_code_type', 'label_show_shop_name'
     ];
