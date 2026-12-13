@@ -1,3 +1,12 @@
+# Nafid POS v2.2.104
+
+## What's New
+
+- **Missing Table Pull Cursor Recovery**: Updated `unifiedDeltaPull` to detect incomplete table pulls, initialize cursors for empty synced tables, and prevent `cloud_check_cursor` from skipping pulls while any table cursor is missing (`hasMissingCatalogCursor` or `incomplete`).
+- **Purchase Bill Live Sync Refresh**: Subscribed `PurchaseBillManager` to `onSyncDataUpdated` events so purchase bills downloaded during background syncs refresh automatically in the open view.
+
+**Download:** [Nafid-Setup-2.2.104.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.104/Nafid-Setup-2.2.104.exe)
+
 # Nafid POS v2.2.103
 
 ## What's New
