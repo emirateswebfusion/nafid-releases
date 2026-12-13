@@ -150,11 +150,11 @@ export async function getNextServerInvoiceNumber({ tenant_id, series, start }: {
 }
 
 /** IPC `db:getNextInvoiceNumber` */
-export function getNextInvoiceNumber({ tenant_id, series }: { tenant_id: string; series?: string }) {
+export function getNextInvoiceNumber({ tenant_id, series, offlineFallback }: { tenant_id: string; series?: string; offlineFallback?: boolean }) {
   try {
     const db = getDb();
     const configKey = series === 'gst_b2b' ? 'gst_b2b_invoice_counter_config' : series === 'gst_b2c' ? 'gst_b2c_invoice_counter_config' : series === 'gst' ? 'gst_invoice_counter_config' : 'invoice_counter_config';
-    const result = getGuaranteedNextInvoiceNumber(db, tenant_id || 'global', configKey);
+    const result = getGuaranteedNextInvoiceNumber(db, tenant_id || 'global', configKey, undefined, Boolean(offlineFallback));
     return { success: true, invoiceNumber: result.invoiceNumber, counter: result.counter };
   } catch (error) {
     console.error('[db:getNextInvoiceNumber]', error);

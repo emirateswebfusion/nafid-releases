@@ -189,6 +189,7 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
   }
 
   syncState.lastCycleFailed = false;
+  syncState.lastPushRejections = null;
   syncState.syncInProgress = true;
   syncState.currentSyncProgress = null;
   syncState.lastCycleAt = Date.now();

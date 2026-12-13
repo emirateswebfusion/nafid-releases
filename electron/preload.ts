@@ -242,7 +242,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbConvertBosToGst: (payload: { invoice_ids: string[]; tenant_id: string; user_id: string; tax_mode?: 'EXCLUSIVE' | 'INCLUSIVE' }) => ipcRenderer.invoke('db:convertBosToGst', payload),
   dbPreviewConvertBosToGst: (payload: { invoice_ids: string[]; tenant_id: string; tax_mode?: 'EXCLUSIVE' | 'INCLUSIVE' }) => ipcRenderer.invoke('db:previewConvertBosToGst', payload),
   dbGetNextServerInvoiceNumber: (payload: { tenant_id: string; series?: string }) => ipcRenderer.invoke('db:getNextServerInvoiceNumber', payload),
-  dbGetNextInvoiceNumber: (payload: { tenant_id: string; prefix?: string; series?: string }) => ipcRenderer.invoke('db:getNextInvoiceNumber', payload),
+  dbGetNextInvoiceNumber: (payload: { tenant_id: string; prefix?: string; series?: string; offlineFallback?: boolean }) => ipcRenderer.invoke('db:getNextInvoiceNumber', payload),
   dbPeekNextInvoiceNumber: (payload: { tenant_id: string; series?: string }) => ipcRenderer.invoke('db:peekNextInvoiceNumber', payload),
 
   // Scrap (categories ARE items with price/stock/unit)

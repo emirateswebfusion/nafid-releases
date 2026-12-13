@@ -26,4 +26,5 @@ export const syncState = {
   lastCycleAt: 0 as number,
   lastPendingCount: 0 as number,
   unchangedPendingCycles: 0 as number,
+  lastPushRejections: null as { count: number; duplicateNumber: boolean } | null,
 };
