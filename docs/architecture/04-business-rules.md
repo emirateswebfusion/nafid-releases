@@ -839,6 +839,11 @@ A checked confirmation authorizes only the exact bounded pending account recover
 6. **Window notification & sync**: Following create, update, or delete, `purchasesService` broadcasts `sync:data-updated` to renderer windows and invokes `triggerUrgentCashSync()` and `runInitialSync()`.
 Coverage: `tests/unit/purchasePaymentSync.test.ts`.
 
+## Soft-deleted product sync for historical document foreign keys
+
+`electron/sync/entities/catalogSync.ts` (`pullProducts`) must persist soft-deleted products (`is_deleted = 1`) even when they do not yet exist locally on a new terminal. Active inventory and billing queries filter `is_deleted = 0`, while persisting `is_deleted = 1` rows preserves `FOREIGN KEY (product_id)` integrity for `purchase_bill_items`, `return_items`, `quotation_items`, and `invoice_items` during initial/delta sync.
+Coverage: `tests/unit/pullProductsSoftDeletedFk.test.ts`.
+
 ## Missing pull-cursor recovery & PurchaseBillManager sync refresh
 
 1. **Never skip `unifiedDeltaPull` when any table cursor is missing**: In `electron/sync/syncCycle.ts` (`runSyncCycle`), `cloudCheckSince` is forced to `null` whenever `hasMissingCatalogCursor` is `true`, and `cloud_check_cursor` is only advanced when `unifiedDeltaPull` completes without `incomplete` (missing) table cursors. Empty tables confirmed by `/api/sync/delta-pull` record their initial cursor so subsequent cycles can still use `checkCloudStatus`.
