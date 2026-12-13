@@ -1,3 +1,11 @@
+# Nafid POS v2.2.105
+
+## What's New
+
+- **Soft-Deleted Product FK Sync Fix**: Updated `pullProducts` to persist soft-deleted product rows (`is_deleted = 1`) when syncing to terminals that do not yet have them locally, preventing foreign-key constraint failures on historical invoices, purchase bills, returns, and quotations (PR #150).
+
+**Download:** [Nafid-Setup-2.2.105.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.105/Nafid-Setup-2.2.105.exe)
+
 # Nafid POS v2.2.104
 
 ## What's New
