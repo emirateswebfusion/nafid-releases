@@ -106,7 +106,7 @@ export async function pullLightweightPendingBills(token: string, tenantId: strin
   }
 }
 
-export async function unifiedDeltaPull(token: string, tenantId: string): Promise<{ success: boolean; dataUpdated: boolean; warrantiesPulled?: boolean }> {
+export async function unifiedDeltaPull(token: string, tenantId: string): Promise<{ success: boolean; dataUpdated: boolean; warrantiesPulled?: boolean; incomplete?: boolean }> {
   const tables = [
     'product_grades', 'pricing_tiers', 'products', 'product_pricing', 'settings',
     'customers', 'loyalty_transactions', 'scrap_categories',
@@ -149,34 +149,46 @@ export async function unifiedDeltaPull(token: string, tenantId: string): Promise
     }
 
     let dataUpdated = false;
-    if (data.product_grades?.length) if (await pullGrades(token, tenantId)) dataUpdated = true;
-    if (data.pricing_tiers?.length) if (await pullPricingTiers(token, tenantId)) dataUpdated = true;
-    if (data.products?.length) if (await pullProducts(token, tenantId)) dataUpdated = true;
-    if (data.product_pricing?.length) if (await pullProductPricing(token, tenantId)) dataUpdated = true;
-    if (data.settings?.length) if (await pullSettings(token, tenantId)) dataUpdated = true;
-    if (data.customers?.length) if (await pullCustomers(token, tenantId)) dataUpdated = true;
-    if (data.invoices?.length) if (await pullInvoices(token, tenantId)) dataUpdated = true;
-    if (data.loyalty_transactions?.length) if (await pullLoyaltyTransactions(token, tenantId)) dataUpdated = true;
-    if (data.scrap_categories?.length) if (await pullScrapCategories(token, tenantId)) dataUpdated = true;
-    if (data.scrap_transactions?.length) if (await pullScrapTransactions(token, tenantId)) dataUpdated = true;
-    if (data.purchase_bills?.length) if (await pullPurchaseBills(token, tenantId)) dataUpdated = true;
-    if (data.cash_drawer?.length) if (await pullCashDrawer(token, tenantId)) dataUpdated = true;
-    if (data.cash_transactions?.length) if (await pullCashTransactions(token, tenantId)) dataUpdated = true;
-    if (data.cashier_audit_log?.length) if (await pullCashierAuditLog(token, tenantId)) dataUpdated = true;
-    if (data.cash_categories?.length) if (await pullCashCategories(token, tenantId)) dataUpdated = true;
-    if (data.returns?.length) if (await pullReturns(token, tenantId)) dataUpdated = true;
-    if (data.payment_sources?.length) if (await pullPaymentSources(token, tenantId)) dataUpdated = true;
-    if (data.payment_source_transactions?.length) if (await pullPaymentSourceTransactions(token, tenantId)) dataUpdated = true;
-    if (data.combo_offers?.length) if (await pullComboOffers(token, tenantId)) dataUpdated = true;
-    if (data.quotations?.length) if (await pullQuotations(token, tenantId)) dataUpdated = true;
+    let incomplete = false;
+    const runTablePull = async (table: string, pullFn: () => Promise<boolean>) => {
+      if (data[table]?.length) {
+        if (await pullFn()) dataUpdated = true;
+        if (!getMeta(cursorKey(tenantId, table))) incomplete = true;
+      } else if (!sinceMap[table] && Array.isArray(data[table])) {
+        setMeta(cursorKey(tenantId, table), new Date().toISOString());
+      }
+    };
+
+    await runTablePull('product_grades', () => pullGrades(token, tenantId));
+    await runTablePull('pricing_tiers', () => pullPricingTiers(token, tenantId));
+    await runTablePull('products', () => pullProducts(token, tenantId));
+    await runTablePull('product_pricing', () => pullProductPricing(token, tenantId));
+    await runTablePull('settings', () => pullSettings(token, tenantId));
+    await runTablePull('customers', () => pullCustomers(token, tenantId));
+    await runTablePull('invoices', () => pullInvoices(token, tenantId));
+    await runTablePull('loyalty_transactions', () => pullLoyaltyTransactions(token, tenantId));
+    await runTablePull('scrap_categories', () => pullScrapCategories(token, tenantId));
+    await runTablePull('scrap_transactions', () => pullScrapTransactions(token, tenantId));
+    await runTablePull('purchase_bills', () => pullPurchaseBills(token, tenantId));
+    await runTablePull('cash_drawer', () => pullCashDrawer(token, tenantId));
+    await runTablePull('cash_transactions', () => pullCashTransactions(token, tenantId));
+    await runTablePull('cashier_audit_log', () => pullCashierAuditLog(token, tenantId));
+    await runTablePull('cash_categories', () => pullCashCategories(token, tenantId));
+    await runTablePull('returns', () => pullReturns(token, tenantId));
+    await runTablePull('payment_sources', () => pullPaymentSources(token, tenantId));
+    await runTablePull('payment_source_transactions', () => pullPaymentSourceTransactions(token, tenantId));
+    await runTablePull('combo_offers', () => pullComboOffers(token, tenantId));
+    await runTablePull('quotations', () => pullQuotations(token, tenantId));
     let warrantiesPulled = false;
     if (data.warranties?.length) {
       warrantiesPulled = true;
-      if (await pullWarranties(token, tenantId)) dataUpdated = true;
+      await runTablePull('warranties', () => pullWarranties(token, tenantId));
+    } else if (!sinceMap.warranties && Array.isArray(data.warranties)) {
+      setMeta(cursorKey(tenantId, 'warranties'), new Date().toISOString());
     }
-    if (data.users?.length) if (await pullUsers(token, tenantId)) dataUpdated = true;
+    await runTablePull('users', () => pullUsers(token, tenantId));
 
-    return { success: true, dataUpdated, warrantiesPulled };
+    return { success: true, dataUpdated, warrantiesPulled, incomplete };
   } catch (err) {
     console.warn('[SyncWorker] Unified delta pull error, falling back to standard pull:', (err as Error).message);
     return { success: false, dataUpdated: false };
@@ -405,7 +417,7 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
           }
         }
         const checkCursorKey = `cloud_check_cursor:${tenant_id}`;
-        const cloudCheckSince = getMeta(checkCursorKey) || (!hasMissingCatalogCursor ? latestPulledTs : null);
+        const cloudCheckSince = hasMissingCatalogCursor ? null : (getMeta(checkCursorKey) || latestPulledTs);
         let statusCheckMaxTs: string | null = null;
         if (cloudCheckSince) {
           const statusCheck = await checkCloudStatus(jwt_token, tenant_id, cloudCheckSince);
@@ -425,7 +437,9 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
         if (deltaRes.success) {
           if (deltaRes.dataUpdated) dataUpdated = true;
           if (!deltaRes.warrantiesPulled && await pullWarranties(jwt_token, tenant_id)) dataUpdated = true;
-          setMeta(checkCursorKey, statusCheckMaxTs || new Date().toISOString());
+          if (!deltaRes.incomplete) {
+            setMeta(checkCursorKey, statusCheckMaxTs || new Date().toISOString());
+          }
           notifyPercent(100, 'Sync completed', sender);
         } else {
           // Fallback to legacy parallel pull if unified delta-pull endpoint is unavailable
