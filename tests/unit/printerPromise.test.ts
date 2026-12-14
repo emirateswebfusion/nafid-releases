@@ -38,6 +38,10 @@ function harness(name: string, failure?: 'setup' | 'print' | 'load') {
       return { deviceName: 'printer', actualNameUsed: 'printer' };
     },
     executePrintWithFallback: print,
+    acquireReceiptWindow: () => ({ win: new Window(), isReusable: false }),
+    releaseReceiptWindow: (win: Window, _isReusable: boolean, keepAlive: boolean) => {
+      if (!keepAlive && !win.isDestroyed()) win.close();
+    },
     ipcMain: { once: (event: string, callback: (height?: number) => Promise<void>) => listeners.set(event, callback) },
     setTimeout: (callback: () => void, delay: number) => {
       const timer = { callback, delay, cleared: false };
@@ -117,7 +121,7 @@ it('fails without feeding guessed paper when the receipt readiness message never
   const h = harness('printReceiptUSB');
   await flush();
   h.loaded.get('did-finish-load')!();
-  h.timers.find(t => t.delay === 2500)!.callback();
+  h.timers.find(t => t.delay === 300)!.callback();
   await flush();
   expect(h.print).not.toHaveBeenCalled();
   expect(h.settled).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('paper length could not be measured') }));
@@ -132,7 +136,7 @@ it.each(['missing', 'invalid'])('measures the real window when readiness is %s a
   await flush();
   if (readiness === 'missing') {
     h.loaded.get('did-finish-load')!();
-    h.timers.find(t => t.delay === 2500)!.callback();
+    h.timers.find(t => t.delay === 300)!.callback();
   } else {
     await h.listeners.get('print-ready-1')!(0);
   }
@@ -148,7 +152,7 @@ it('never sends a receipt to the spooler when print-ready height is missing or u
   const h = harness('printReceiptUSB');
   await flush();
   h.loaded.get('did-finish-load')!();
-  h.timers.find(t => t.delay === 2500)!.callback();
+  h.timers.find(t => t.delay === 300)!.callback();
   await flush();
   expect(h.print).not.toHaveBeenCalled();
   expect(h.settled).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('paper length could not be measured') }));
