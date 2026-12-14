@@ -1,3 +1,12 @@
+# Nafid POS v2.2.107
+
+## What's New
+
+- **Faster Thermal Receipt Printing & Non-Blocking Printer Cache**: Added a pre-warmed reusable hidden receipt window (`receiptWindowPool.ts`) to eliminate per-checkout renderer spawn overhead, switched system printer lookups to stale-while-revalidate caching with in-flight deduplication, and reduced receipt font/height measurement timeouts (`150 ms` / `300 ms`) (PR #151).
+- **Thermal Receipt Print Spooler Title**: Set a clean `Nafid Receipt` document title on thermal receipt HTML so Windows Print Spooler and `POS-80` drivers receive a valid job name.
+
+**Download:** [Nafid-Setup-2.2.107.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.107/Nafid-Setup-2.2.107.exe)
+
 # Nafid POS v2.2.106
 
 ## What's New
