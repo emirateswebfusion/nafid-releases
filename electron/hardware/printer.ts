@@ -8,6 +8,7 @@ import { getSharedA4Html, setSharedA4Html, clearSharedA4Html } from '../whatsapp
 import { ESC_INIT, ESC_BOLD_ON, ESC_BOLD_OFF, ESC_DENSITY, ESC_CUT, ESC_FEED_4, ESC_DRAWER_KICK, ESC_POS_HEADER, sanitizeForEscPos, sendToNetworkPrinter } from './escPos.js';
 import type { BulkPrintItem } from './printingTypes.js';
 import { getPrinterConfig, getPrintFormatConfig, getLabelCodeType } from './printerConfig.js';
+import { acquireReceiptWindow, releaseReceiptWindow, warmReceiptWindow, closeReusableReceiptWindow } from './receiptWindowPool.js';
 
 let currentBulkPrintItems: BulkPrintItem[] = [];
 let currentReceiptText: string = '';
@@ -24,10 +25,15 @@ export function initPrinter() {
     return printers;
   });
 
-  // Pre-warm printer list in background shortly after startup
+  // Pre-warm printer list and hidden receipt window in background shortly after startup
   setTimeout(() => {
     getSystemPrinters().catch(() => {});
+    warmReceiptWindow();
   }, 2000);
+
+  app.once('before-quit', () => {
+    closeReusableReceiptWindow();
+  });
 
   ipcMain.handle('hardware:printReady', (event, contentHeightPx?: number) => {
     ipcMain.emit(`print-ready-${event.sender.id}`, contentHeightPx);
@@ -437,6 +443,7 @@ function printBulkBarcodeUSB(items: BulkPrintItem[], deviceName: string, widthMm
 
 let cachedPrinters: Electron.PrinterInfo[] = [];
 let lastPrintersFetchTime = 0;
+let inFlightPrintersFetch: Promise<Electron.PrinterInfo[]> | null = null;
 const PRINTER_CACHE_TTL_MS = 60000;
 
 async function getSystemPrinters(win?: BrowserWindow): Promise<Electron.PrinterInfo[]> {
@@ -444,17 +451,25 @@ async function getSystemPrinters(win?: BrowserWindow): Promise<Electron.PrinterI
   if (cachedPrinters.length > 0 && now - lastPrintersFetchTime < PRINTER_CACHE_TTL_MS) {
     return cachedPrinters;
   }
-  try {
-    const targetWin = (win && !win.isDestroyed()) ? win : BrowserWindow.getAllWindows()[0];
-    if (targetWin && !targetWin.isDestroyed()) {
-      cachedPrinters = await targetWin.webContents.getPrintersAsync();
-      lastPrintersFetchTime = now;
-      return cachedPrinters;
-    }
-  } catch (err) {
-    console.warn('[Printer] Could not fetch system printers:', (err as Error).message);
+  if (inFlightPrintersFetch) {
+    return inFlightPrintersFetch;
   }
-  return cachedPrinters;
+  inFlightPrintersFetch = (async () => {
+    try {
+      const targetWin = (win && !win.isDestroyed()) ? win : BrowserWindow.getAllWindows()[0];
+      if (targetWin && !targetWin.isDestroyed()) {
+        cachedPrinters = await targetWin.webContents.getPrintersAsync();
+        lastPrintersFetchTime = Date.now();
+        return cachedPrinters;
+      }
+    } catch (err) {
+      console.warn('[Printer] Could not fetch system printers:', (err as Error).message);
+    } finally {
+      inFlightPrintersFetch = null;
+    }
+    return cachedPrinters;
+  })();
+  return inFlightPrintersFetch;
 }
 
 async function resolvePrinterDeviceName(win: BrowserWindow, requestedName?: string): Promise<{ deviceName: string | undefined; actualNameUsed: string }> {
@@ -465,10 +480,13 @@ async function resolvePrinterDeviceName(win: BrowserWindow, requestedName?: stri
 
   const cleanReq = requestedName.trim().toLowerCase();
 
-  // Check cached printers first to avoid blocking on Windows spooler query on every print
+  // Stale-while-revalidate: use cached printers immediately and refresh expired cache in background
+  // so Windows Print Spooler queries never block checkout.
   let printers = cachedPrinters;
-  if (printers.length === 0 || Date.now() - lastPrintersFetchTime >= PRINTER_CACHE_TTL_MS) {
+  if (printers.length === 0) {
     printers = await getSystemPrinters(win);
+  } else if (Date.now() - lastPrintersFetchTime >= PRINTER_CACHE_TTL_MS) {
+    void getSystemPrinters(win).catch(() => {});
   }
 
   if (!printers || printers.length === 0) {
@@ -647,18 +665,7 @@ function printReceiptUSB(deviceName: string, widthMm: number = 80, tenantId: str
     };
     const chosenFont = fontMap[fontKey] || 'Consolas, monospace';
 
-    const printWindow = new BrowserWindow({
-      show: false,
-      width: Math.ceil(widthMm * 96 / 25.4),
-      height: 4000,
-      useContentSize: true,
-      webPreferences: { backgroundThrottling: false,
-        preload: path.join(__dirname, '../preload.js'),
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      }
-    });
+    const { win: printWindow, isReusable } = acquireReceiptWindow(widthMm);
 
     const resolved = await resolvePrinterDeviceName(printWindow, deviceName);
     const numOffset = rawOffset !== undefined && rawOffset !== null && rawOffset !== '' ? Number(rawOffset) : NaN;
@@ -669,7 +676,7 @@ function printReceiptUSB(deviceName: string, widthMm: number = 80, tenantId: str
 
     const timer = setTimeout(() => {
       if (!printWindow.isDestroyed()) {
-        printWindow.close();
+        releaseReceiptWindow(printWindow, isReusable, false);
         reject(new Error(`Printer Timeout: Printer "${resolved.actualNameUsed}" did not respond after 20s. Check power & USB cable.`));
       }
     }, 20000);
@@ -682,7 +689,7 @@ function printReceiptUSB(deviceName: string, widthMm: number = 80, tenantId: str
         // Recover directly from this window if the renderer's readiness message was lost or unavailable.
         if (!Number.isFinite(contentHeightPx) || Number(contentHeightPx) <= 0) {
           const height: unknown = await printWindow.webContents.executeJavaScript(`(async () => {
-            if (document.fonts) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 600))]);
+            if (document.fonts && document.fonts.size > 0) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 100))]);
             const height = document.body?.scrollHeight;
             if (!Number.isFinite(height) || height <= 0) return null;
             return height;
@@ -697,25 +704,24 @@ function printReceiptUSB(deviceName: string, widthMm: number = 80, tenantId: str
         const pageHeightMicrons = Math.max(40000, Math.ceil(Number(contentHeightPx) * 25.4 / 96 + 3) * 1000);
         await executePrintWithFallback(printWindow, resolved.deviceName, widthMm, pageHeightMicrons, undefined, false, true, true);
         clearTimeout(timer);
-        setTimeout(() => { if (!printWindow.isDestroyed()) printWindow.close(); }, 1500);
+        releaseReceiptWindow(printWindow, isReusable, true);
         resolve();
       } catch (err) {
         clearTimeout(timer);
-        setTimeout(() => { if (!printWindow.isDestroyed()) printWindow.close(); }, 1500);
+        setTimeout(() => releaseReceiptWindow(printWindow, isReusable, false), 1500);
         reject(err);
       }
     };
 
     let didFinishLoadTimer: NodeJS.Timeout | null = null;
     printWindow.webContents.once('did-finish-load', () => {
-      // The page waits up to 600 ms for fonts before reporting height. Allow 2.5 s on slow PCs;
-      // measure directly if readiness never arrives instead of feeding guessed paper.
+      // Measure directly if readiness does not arrive within 300 ms instead of waiting 2.5 s.
       didFinishLoadTimer = setTimeout(() => {
         if (!printed) {
           console.warn('[Printer] Receipt height measurement did not arrive');
           void triggerPrint();
         }
-      }, 2500);
+      }, 300);
     });
 
     ipcMain.once(`print-ready-${printWindow.webContents.id}`, (height: unknown) => {
@@ -731,7 +737,7 @@ function printReceiptUSB(deviceName: string, widthMm: number = 80, tenantId: str
       await printWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(receiptHtml)}`);
     } catch (err) {
       clearTimeout(timer);
-      if (!printWindow.isDestroyed()) printWindow.close();
+      releaseReceiptWindow(printWindow, isReusable, false);
       reject(err);
     }
   });

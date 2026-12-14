@@ -76,8 +76,8 @@ Do not submit measured custom lengths to thermal drivers: Epson APD can substitu
 the length difference before the bill (reproduced as 193 mm leading blank on a short v2.2.2 receipt).
 Keep the driver configured for the selected roll width and continuous/long receipt paper; do not change the user's
 printer defaults from Nafid. A4 and barcode jobs retain their explicit sizes and existing fallback behavior.
-The current `hardware/receiptHtml.ts` renderer fits text using canvas measurements after assets load,
-then signals `printReady`. It does not currently contain the previously documented
+The current `hardware/receiptHtml.ts` renderer fits text using canvas measurements after assets load (skipping font waits when only local system monospace fonts are present),
+then signals `printReady`. USB receipt jobs reuse a pre-warmed hidden `BrowserWindow` from `hardware/receiptWindowPool.ts` (falling back to a dedicated window for concurrent jobs and discarding failed/timed-out windows) and resolve printer names via stale-while-revalidate caching in `hardware/printer.ts`. It does not currently contain the previously documented
 `hardware/windowsPrintArea.ts` or `hardware/receiptLayout.ts` modules; do not assume GDI device-cap
 measurement, DOM-range fitting, or those missing-module preflight guarantees when changing this path.
 The USB adapter uses the selected printer form through `usePrinterDefaultPageSize`; PDF/WhatsApp

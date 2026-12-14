@@ -288,11 +288,12 @@ export async function buildReceiptHtml(receiptText: string, widthMm: number, fon
   ${contentBody}
   <script>
     window.addEventListener('load', async () => {
-      if (document.fonts) {
+      // System monospace fonts are local; only wait briefly if custom fonts are registered.
+      if (document.fonts && document.fonts.size > 0) {
         try {
           await Promise.race([
             document.fonts.ready,
-            new Promise((r) => setTimeout(r, 600))
+            new Promise((r) => setTimeout(r, 150))
           ]);
         } catch { /* proceed */ }
       }

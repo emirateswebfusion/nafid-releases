@@ -12,7 +12,8 @@ import { setStoreCountry } from '../../src/utils/localization/storeProfile';
 
 const source = readFileSync('electron/hardware/printer.ts', 'utf8');
 function compile(name: string) {
-  const start = source.indexOf(`function ${name}(`);
+  const asyncIdx = source.indexOf(`async function ${name}(`);
+  const start = asyncIdx >= 0 ? asyncIdx : source.indexOf(`function ${name}(`);
   return ts.transpileModule(source.slice(start, source.indexOf('\n}', start) + 2), {
     compilerOptions: { target: ts.ScriptTarget.ES2022 },
   }).outputText;
@@ -83,6 +84,8 @@ it.each([80, 300, 1800])('waits for content readiness and prints one continuous 
     BrowserWindow: Window, getPrintFormatConfig: () => ({}), getPrinterConfig: () => ({}),
     resolvePrinterDeviceName: async () => ({ deviceName: 'thermal', actualNameUsed: 'thermal' }),
     executePrintWithFallback: print, buildReceiptHtml: vi.fn(async () => ''),
+    acquireReceiptWindow: () => ({ win: new Window(), isReusable: false }),
+    releaseReceiptWindow: (win: Window, _isReusable: boolean, keepAlive: boolean) => { if (!keepAlive && !win.isDestroyed()) win.close(); },
     pendingPrint: (fn: (resolve: () => void, reject: () => void) => Promise<void>) => new Promise(fn),
     ipcMain: { once: (event: string, fn: (height?: number) => Promise<void>) => listeners.set(event, fn) },
     setTimeout: vi.fn(), clearTimeout: vi.fn(), setImmediate: (fn: () => void) => fn(),
@@ -113,6 +116,8 @@ it.each([0, -1, NaN, Infinity, undefined])('rejects unmeasured height %s without
     BrowserWindow: Window, getPrintFormatConfig: () => ({}), getPrinterConfig: () => ({}),
     resolvePrinterDeviceName: async () => ({ deviceName: 'thermal', actualNameUsed: 'thermal' }),
     executePrintWithFallback: print, buildReceiptHtml: async () => '',
+    acquireReceiptWindow: () => ({ win: new Window(), isReusable: false }),
+    releaseReceiptWindow: (win: Window, _isReusable: boolean, keepAlive: boolean) => { if (!keepAlive && !win.isDestroyed()) win.close(); },
     pendingPrint: (fn: (resolve: () => void, reject: () => void) => Promise<void>) => new Promise(fn),
     ipcMain: { once: (event: string, fn: (height?: number) => Promise<void>) => listeners.set(event, fn) },
     setTimeout: vi.fn(), clearTimeout: vi.fn(), setImmediate: (fn: () => void) => fn(),
@@ -489,5 +494,81 @@ describe('return receipt discount breakdown', () => {
 
     const text = generateReceiptText(b2bReturnBill, 8.0, 48, 'standard');
     expect(text).toContain('CREDIT NOTE');
+  });
+
+  it('reuses the hidden receipt BrowserWindow across consecutive prints and discards it on failure', () => {
+    let createdCount = 0;
+    class Window {
+      id = ++createdCount;
+      isDestroyed = () => false;
+      close = vi.fn();
+      setContentSize = vi.fn();
+    }
+    const poolSrc = readFileSync('electron/hardware/receiptWindowPool.ts', 'utf8');
+    const helpers = ['createReceiptBrowserWindow', 'acquireReceiptWindow', 'releaseReceiptWindow'].map(name => {
+      const start = poolSrc.indexOf(`export function ${name}(`);
+      return ts.transpileModule(
+        poolSrc.slice(start, poolSrc.indexOf('\n}', start) + 2).replace(/^export /m, ''),
+        { compilerOptions: { target: ts.ScriptTarget.ES2022 } }
+      ).outputText;
+    }).join('\n');
+    const ctx = {
+      BrowserWindow: Window,
+      reusableReceiptWindow: null as Window | null,
+      receiptWindowBusy: false,
+      path: { join: () => '' },
+      __dirname: '',
+    };
+    const api = runInNewContext(
+      `${helpers}\n({ acquireReceiptWindow, releaseReceiptWindow })`,
+      ctx
+    ) as {
+      acquireReceiptWindow: (w: number) => { win: Window; isReusable: boolean };
+      releaseReceiptWindow: (win: Window, isReusable: boolean, keepAlive: boolean) => void;
+    };
+
+    const first = api.acquireReceiptWindow(80);
+    expect(createdCount).toBe(1);
+    expect(first.isReusable).toBe(true);
+    api.releaseReceiptWindow(first.win, first.isReusable, true);
+    expect(first.win.close).not.toHaveBeenCalled();
+
+    const second = api.acquireReceiptWindow(58);
+    expect(createdCount).toBe(1);
+    expect(second.win).toBe(first.win);
+    expect(second.win.setContentSize).toHaveBeenCalled();
+
+    // Failure closes and discards the cached window so a broken renderer is not reused
+    api.releaseReceiptWindow(second.win, second.isReusable, false);
+    expect(second.win.close).toHaveBeenCalledOnce();
+
+    const third = api.acquireReceiptWindow(80);
+    expect(createdCount).toBe(2);
+    expect(third.win).not.toBe(first.win);
+  });
+
+  it('uses stale cached printers immediately without blocking on Windows spooler query', async () => {
+    const getPrintersAsync = vi.fn(async () => [{ name: 'POS-80', displayName: 'POS-80' }]);
+    const fnCode = `${compile('getSystemPrinters')}\n${compile('resolvePrinterDeviceName')}\nresolvePrinterDeviceName`;
+    const ctx = {
+      cachedPrinters: [{ name: 'POS-80', displayName: 'POS-80' }],
+      lastPrintersFetchTime: 0, // expired (> 60s ago)
+      inFlightPrintersFetch: null,
+      PRINTER_CACHE_TTL_MS: 60000,
+      BrowserWindow: { getAllWindows: () => [] },
+      console,
+    };
+    const resolvePrinterDeviceName = runInNewContext(fnCode, ctx) as (
+      win: { isDestroyed: () => boolean; webContents: { getPrintersAsync: typeof getPrintersAsync } },
+      requestedName?: string
+    ) => Promise<{ deviceName: string | undefined; actualNameUsed: string }>;
+
+    const result = await resolvePrinterDeviceName(
+      { isDestroyed: () => false, webContents: { getPrintersAsync } },
+      'POS-80'
+    );
+    expect(result.deviceName).toBe('POS-80');
+    // Background refresh was triggered, but resolvePrinterDeviceName returned immediately
+    expect(getPrintersAsync).toHaveBeenCalledOnce();
   });
 });
