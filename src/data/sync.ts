@@ -35,6 +35,7 @@ export const syncApi = bindBridge({
   forceResyncCatalog: 'forceResyncCatalog',
   forceResyncEntities: 'forceResyncEntities',
   getSyncProgress: 'getSyncProgress',
+  getOnlineStatus: 'getOnlineStatus',
   getCloudAccessState: 'getCloudAccessState',
   updateCloudAccessConfig: 'updateCloudAccessConfig',
   drainPendingCloudQueue: 'drainPendingCloudQueue',

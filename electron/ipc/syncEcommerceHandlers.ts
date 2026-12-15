@@ -82,6 +82,8 @@ ipcMain.handle('sync:forceResyncEntities', async (event, categories: string[]) =
 
 handle('sync:getProgress', syncService.getSyncProgress);
 
+handle('sync:getOnlineStatus', syncService.getOnlineStatus);
+
 handle('sync:testConnection', syncService.testNetworkConnection);
 
 

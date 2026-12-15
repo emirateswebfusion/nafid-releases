@@ -21,7 +21,16 @@ export function useSyncStatus({ isAuthenticated, isCloudSyncPaused }: { isAuthen
   useEffect(() => {
     const connection = useSyncConnectionStore.getState();
     if (!isAuthenticated) { connection.reset(); return; }
-    if (hasBridge('onOnlineStatus')) return bridgeEvents.onOnlineStatus(connection.setConnection);
+    if (hasBridge('onOnlineStatus')) {
+      if (hasBridge('getOnlineStatus') && typeof syncApi.getOnlineStatus === 'function') {
+        void syncApi.getOnlineStatus().then((status) => {
+          if (status && typeof status.online === 'boolean') {
+            connection.setConnection(status.online, status.route);
+          }
+        }).catch(() => {});
+      }
+      return bridgeEvents.onOnlineStatus(connection.setConnection);
+    }
     const update = () => connection.setConnection(navigator.onLine);
     update();
     window.addEventListener('online', update);

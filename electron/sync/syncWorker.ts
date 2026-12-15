@@ -27,7 +27,7 @@ export function setSyncActive(active: boolean) {
 // Public sync API also used by services through dynamic import('../sync/syncWorker.js').
 export { getSyncEndpoints } from './syncTransport.js';
 export { calculateEffectiveCloudAccess, updateCloudAccessConfig } from './cloudAccess.js';
-export { getSyncProgress } from './syncProgress.js';
+export { getOnlineStatus, getSyncProgress } from './syncProgress.js';
 
 // ── Smart Adaptive Polling for Cash Settlement ──────────────────────────────
 const FAST_PULL_ACTIVE_MS = 10000; // 10 seconds baseline (down from 3s, cuts ~70% immediately)

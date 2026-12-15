@@ -211,10 +211,11 @@ export async function clearAuthAndNotify(token: string) {
   notifyOnlineStatus(false, 'NONE');
   if (!syncState.authExpiredNotified) {
     syncState.authExpiredNotified = true;
-    const win = BrowserWindow.getAllWindows()[0];
-    if (win && !win.isDestroyed()) {
-      console.warn('[SyncWorker] ⚠️ Auth token expired or unauthorized. Pausing cloud sync loop and notifying UI (local POS remains active).');
-      win.webContents.send('auth:token-expired', { token });
+    for (const win of BrowserWindow.getAllWindows()) {
+      if (!win.isDestroyed?.() && !win.webContents?.isDestroyed?.()) {
+        console.warn('[SyncWorker] ⚠️ Auth token expired or unauthorized. Pausing cloud sync loop and notifying UI (local POS remains active).');
+        win.webContents.send('auth:token-expired', { token });
+      }
     }
   }
 }
@@ -245,6 +246,15 @@ export async function pushBatch<T>(
 
       if (!response.ok) {
         if (response.status === 401) return [];
+        if (attempt < MAX_RETRIES && (response.status === 429 || response.status >= 500)) {
+          const retryAfter = Number(response.headers?.get('retry-after'));
+          const delay = Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(retryAfter * 1000, 5000)
+            : BASE_DELAY_MS * Math.pow(2, attempt - 1);
+          console.warn(`${getSyncPrefix()} ${label} attempt ${attempt}/${MAX_RETRIES} returned HTTP ${response.status}. Retrying in ${delay}ms...`);
+          await new Promise(r => setTimeout(r, delay));
+          continue;
+        }
         let errDetail = '';
         try {
           errDetail = await response.text();
@@ -371,6 +381,15 @@ export async function pullPaginated(opts: {
         });
         if (!response.ok) {
           if (response.status === 401) return null;
+          if (attempt < PULL_MAX_RETRIES && (response.status === 429 || response.status >= 500)) {
+            const retryAfter = Number(response.headers?.get('retry-after'));
+            const delay = Number.isFinite(retryAfter) && retryAfter > 0
+              ? Math.min(retryAfter * 1000, 5000)
+              : 1000 * Math.pow(2, attempt - 1);
+            console.warn(`[SyncWorker] Pull ${opts.label} page ${attempt}/${PULL_MAX_RETRIES} returned HTTP ${response.status}. Retrying in ${delay}ms...`);
+            await new Promise(r => setTimeout(r, delay));
+            continue;
+          }
           console.error(`[SyncWorker] Pull ${opts.label} failed: HTTP ${response.status}`);
           return null;
         }

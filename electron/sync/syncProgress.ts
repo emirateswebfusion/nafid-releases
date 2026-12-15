@@ -48,6 +48,18 @@ export const SYNC_PHASES = [
   'Updating quotations...',
 ];
 
+function isWindowAlive(win: BrowserWindow | undefined): win is BrowserWindow {
+  return Boolean(win && !win.isDestroyed?.() && !win.webContents?.isDestroyed?.());
+}
+
+function sendToAllWindows(channel: string, ...args: unknown[]) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (isWindowAlive(win)) {
+      win.webContents.send(channel, ...args);
+    }
+  }
+}
+
 export function notifyProgress(phaseIndex: number, sender?: WebContents, recordsSynced?: number, totalRecords?: number) {
   if (phaseIndex >= 0 && phaseIndex < SYNC_PHASES.length) {
     const percent = Math.round(((phaseIndex + 1) / SYNC_PHASES.length) * 100);
@@ -58,9 +70,10 @@ export function notifyProgress(phaseIndex: number, sender?: WebContents, records
     const synced = totalRecords !== undefined ? totalRecords - remaining : (recordsSynced ?? 0);
     const total = totalRecords ?? remaining + synced;
     syncState.currentSyncProgress = { percent, label: SYNC_PHASES[phaseIndex], recordsSynced: synced, totalRecords: total };
-    const target = sender ?? BrowserWindow.getAllWindows()[0]?.webContents;
-    if (target && !target.isDestroyed()) {
-      target.send('sync:progress', syncState.currentSyncProgress);
+    if (sender && !sender.isDestroyed()) {
+      sender.send('sync:progress', syncState.currentSyncProgress);
+    } else {
+      sendToAllWindows('sync:progress', syncState.currentSyncProgress);
     }
   }
 }
@@ -74,9 +87,10 @@ export function notifyPercent(percent: number, label: string, sender?: WebConten
     recordsSynced: recordsSynced ?? 0,
     totalRecords: totalRecords ?? 0,
   };
-  const target = sender ?? BrowserWindow.getAllWindows()[0]?.webContents;
-  if (target && !target.isDestroyed()) {
-    target.send('sync:progress', syncState.currentSyncProgress);
+  if (sender && !sender.isDestroyed()) {
+    sender.send('sync:progress', syncState.currentSyncProgress);
+  } else {
+    sendToAllWindows('sync:progress', syncState.currentSyncProgress);
   }
 }
 
@@ -84,11 +98,18 @@ export function getSyncProgress(): { percent: number; label: string; recordsSync
   return syncState.currentSyncProgress;
 }
 
+export function getOnlineStatus(): { online: boolean; route: 'LAN' | 'CLOUD' | 'NONE' } {
+  const route = syncState.currentActiveRoute;
+  return { online: route === 'LAN' || route === 'CLOUD', route };
+}
+
 export function notifyRenderer(reason?: string) {
-  const win = BrowserWindow.getAllWindows()[0];
-  if (win) {
+  const windows = BrowserWindow.getAllWindows().filter(isWindowAlive);
+  if (windows.length > 0) {
     console.log(`[SyncWorker] 🔔 Notifying renderer (sync:data-updated)${reason ? ` — reason: ${reason}` : ''}`);
-    win.webContents.send('sync:data-updated');
+    for (const win of windows) {
+      win.webContents.send('sync:data-updated');
+    }
   } else {
     console.warn('[SyncWorker] ⚠️ No BrowserWindow found — renderer notification skipped!');
   }
@@ -96,33 +117,34 @@ export function notifyRenderer(reason?: string) {
 
 export function notifyCycleComplete(sender?: WebContents, includeDownloads = true) {
   void import('./supportReport.js').then(module => module.reportSyncSupport()).catch(() => {});
-  const target = sender ?? BrowserWindow.getAllWindows()[0]?.webContents;
-  if (target && !target.isDestroyed()) {
+  const targets = sender && !sender.isDestroyed?.()
+    ? [sender]
+    : BrowserWindow.getAllWindows().filter(isWindowAlive).map(win => win.webContents);
+  if (targets.length > 0) {
     try {
       const tenant = getAuthConfig()?.tenant_id;
       const notice = tenant ? accountSyncNotice(getDb(), tenant, includeDownloads) : null;
       if (notice) {
-        notifyPercent(100, notice, target);
+        notifyPercent(100, notice, sender);
       } else if (syncState.lastPushRejections && syncState.lastPushRejections.count > 0) {
         const pushNotice = syncState.lastPushRejections.duplicateNumber
           ? `${syncState.lastPushRejections.count} document${syncState.lastPushRejections.count === 1 ? '' : 's'} failed to upload due to duplicate bill/invoice numbers and need review.`
           : `${syncState.lastPushRejections.count} record${syncState.lastPushRejections.count === 1 ? '' : 's'} failed to upload and are waiting to upload.`;
-        notifyPercent(100, pushNotice, target);
+        notifyPercent(100, pushNotice, sender);
       }
     } catch (error) {
       console.error('[SyncWorker] Account completion check failed:', error);
-      notifyPercent(100, 'Account sync check failed; changes kept on this computer.', target);
+      notifyPercent(100, 'Account sync check failed; changes kept on this computer.', sender);
     }
-    target.send('sync:cycle-complete');
+    for (const target of targets) {
+      target.send('sync:cycle-complete');
+    }
   }
 }
 
 export function notifyOnlineStatus(online: boolean, route?: 'LAN' | 'CLOUD' | 'NONE') {
   if (route) syncState.currentActiveRoute = online ? route : 'NONE';
-  const win = BrowserWindow.getAllWindows()[0];
-  if (win) {
-    win.webContents.send('sync:online-status', online, route || (online ? syncState.currentActiveRoute : 'NONE'));
-  }
+  sendToAllWindows('sync:online-status', online, route || (online ? syncState.currentActiveRoute : 'NONE'));
 }
 
 // Progress reporter shared by all pull wrappers during the parallel phase.
