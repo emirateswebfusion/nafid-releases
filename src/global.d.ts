@@ -122,6 +122,7 @@ export interface IElectronAPI {
   forceResyncCatalog: () => Promise<{ success: boolean; error?: string }>;
   forceResyncEntities: (categories: string[]) => Promise<{ success: boolean; error?: string }>;
   getSyncProgress: () => Promise<SyncProgress | null>;
+  getOnlineStatus: () => Promise<{ online: boolean; route: 'LAN' | 'CLOUD' | 'NONE' }>;
   testNetworkConnection?: (payload: { syncMode?: string; lanRole?: string; lanHostIp?: string; lanPort?: number; lanPairingKey?: string }) => Promise<{ ok: boolean; route?: string; fallback?: boolean; message?: string; error?: string }>;
   authSaveToken: (payload: { store_profile?: unknown; jwt_token: string; tenant_id: string; role: string; user_id: string; user_name?: string; shop_name: string; domain_type?: string; restricted_page?: string; password_hash?: string; email?: string; permissions?: string[]; login_enabled?: boolean }) => Promise<{ success: boolean; error?: string }>;
   authLoginCloud: (payload: { email: string; password: string }) => Promise<CloudLoginReply>;

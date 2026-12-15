@@ -63,7 +63,7 @@ export function getTenantIdFromDb(): string | null {
 
 export const BATCH_SIZE = 20;
 
-export const FETCH_TIMEOUT_MS = 300000;
+export const FETCH_TIMEOUT_MS = 45000;
 
 export const PULL_PAGE_SIZE = 500;
 

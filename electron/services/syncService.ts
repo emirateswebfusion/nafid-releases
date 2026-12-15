@@ -96,6 +96,12 @@ export async function getSyncProgress() {
   return getSyncProgress();
 }
 
+/** IPC `sync:getOnlineStatus` */
+export async function getOnlineStatus() {
+  const { getOnlineStatus } = await import('../sync/syncWorker.js');
+  return getOnlineStatus();
+}
+
 /** IPC `sync:testConnection` */
 export async function testNetworkConnection(payload: { syncMode?: string; lanRole?: string; lanHostIp?: string; lanPort?: number; lanPairingKey?: string }) {
   const syncMode = payload?.syncMode || 'HYBRID';

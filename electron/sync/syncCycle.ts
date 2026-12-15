@@ -128,7 +128,7 @@ export async function unifiedDeltaPull(token: string, tenantId: string): Promise
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ since: sinceMap, keys_only: true }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(30000),
     });
 
     if (!response.ok) return { success: false, dataUpdated: false };
@@ -288,6 +288,7 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
         try {
           const uploadedRecords = getTotalPendingRecords(getDb(), tenant_id) > 0;
           if (await runOutboxSync(jwt_token, tenant_id, sender)) notifyRenderer('outbox-sync');
+          notifyOnlineStatus(true, activeRoute);
           if (await syncEinvoices(jwt_token, tenant_id, { force: uploadedRecords })) notifyRenderer('sync-cycle-completed-with-changes');
           await pollEmergencyCommands(jwt_token, (p, init) => fetchWithFallback(p, init).then(r => r.response), () => { syncState.isSyncActive = false; });
         } finally { notifyCycleComplete(sender, false); }
@@ -488,6 +489,9 @@ export async function runSyncCycle(sender?: WebContents): Promise<void> {
         syncState.pullProgressCtx = null;
       }
 
+      if (syncState.isSyncActive && !syncState.authExpiredNotified && !syncState.lastCycleFailed) {
+        notifyOnlineStatus(true, activeRoute);
+      }
       if (dataUpdated) {
         notifyRenderer('sync-cycle-completed-with-changes');
       }

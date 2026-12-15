@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   forceResyncCatalog: () => ipcRenderer.invoke('sync:forceResyncCatalog'),
   forceResyncEntities: (categories: string[]) => ipcRenderer.invoke('sync:forceResyncEntities', categories),
   getSyncProgress: () => ipcRenderer.invoke('sync:getProgress'),
+  getOnlineStatus: () => ipcRenderer.invoke('sync:getOnlineStatus'),
   getCloudAccessState: (tenant_id?: string) => ipcRenderer.invoke('sync:getCloudAccessState', tenant_id),
   updateCloudAccessConfig: (payload: { config: unknown; tenant_id?: string }) => ipcRenderer.invoke('sync:updateCloudAccessConfig', payload),
   drainPendingCloudQueue: (tenant_id?: string) => ipcRenderer.invoke('sync:drainPendingCloudQueue', tenant_id),
