@@ -1,3 +1,12 @@
+# Nafid POS v2.2.108
+
+## What's New
+
+- **Online Status Recovery**: Added `sync:getOnlineStatus` IPC query on startup/mount in `useSyncStatus` and emitted online status updates after successful outbox and sync cycles so the sync indicator recovers immediately from stale offline states (PR #152).
+- **Bounded Sync Timeouts & HTTP 429/5xx Retries**: Bounded `FETCH_TIMEOUT_MS` to `45 s` (and `unifiedDeltaPull` to `30 s`) and added `Retry-After` / exponential-backoff retries for transient HTTP `429` and `5xx` responses on both push batches and paginated pulls.
+
+**Download:** [Nafid-Setup-2.2.108.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.108/Nafid-Setup-2.2.108.exe)
+
 # Nafid POS v2.2.107
 
 ## What's New
