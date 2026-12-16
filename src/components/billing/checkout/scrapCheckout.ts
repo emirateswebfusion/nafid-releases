@@ -1,7 +1,8 @@
 import { useCartStore } from '../../../store/cartStore';
 import { v4 as uuidv4 } from 'uuid';
 import { generateReceiptText, DEFAULT_BILL_SETTINGS, formatBillDateTime, type ReceiptData } from '../../../utils/print/receiptGenerator';
-import { formatPrinterError } from '../../../utils/print/printFormatHelper';
+import { formatPrinterError, parsePrintFormat } from '../../../utils/print/printFormatHelper';
+import { printDotMatrixBill } from '../../../utils/print/dotMatrix/printDotMatrixBill';
 import { useTabStore } from '../../../store/tabStore';
 import { cashierApi } from '../../../data/cashier';
 import { isDesktopRuntime } from '../../../data/client';
@@ -111,9 +112,10 @@ export async function runScrapCheckout(ctx: CheckoutContext, run: { saveOnly: bo
   if (!saveOnly) {
     const cfg = await getSetting<ReceiptPrinterConfig>({ tenant_id: tenantId || 'global', key: 'receipt_printer_config' });
     const width = cfg?.receiptWidthCm ? Number(cfg.receiptWidthCm) : 8.0;
-    const printFmt = await getSetting<PrintFormatSettings>({ tenant_id: tenantId || 'global', key: 'print_format' });
-    const thermalWidth = printFmt?.width ? Number(printFmt.width) / 10 : width;
-    const thermalStyle = printFmt?.style || 'standard';
+    const printFmtRaw = await getSetting<PrintFormatSettings>({ tenant_id: tenantId || 'global', key: 'print_format' });
+    const printFmt = parsePrintFormat(printFmtRaw);
+    const thermalWidth = printFmt.width ? Number(printFmt.width) / 10 : width;
+    const thermalStyle = printFmt.thermalStyle || printFmt.style || 'standard';
 
     // Group scrap items by category for receipt
     const scrapGrouped = items.reduce((acc, item) => {
@@ -170,8 +172,13 @@ export async function runScrapCheckout(ctx: CheckoutContext, run: { saveOnly: bo
       billSettings: scrapBillSettings,
     };
 
-    const scrapReceiptText = generateReceiptText(receiptData, thermalWidth, undefined, thermalStyle);
-    const printResult = await printingApi.printReceipt(tenantId || 'global', scrapReceiptText);
+    let printResult;
+    if (printFmt.format === 'dot-matrix') {
+      printResult = await printDotMatrixBill(tenantId || 'global', receiptData, printFmt);
+    } else {
+      const scrapReceiptText = generateReceiptText(receiptData, thermalWidth, undefined, thermalStyle);
+      printResult = await printingApi.printReceipt(tenantId || 'global', scrapReceiptText);
+    }
     if (printResult?.skipped) {
       scrapPrintSuccess = false;
       setHardwareError(formatPrinterError('No printer configured'));

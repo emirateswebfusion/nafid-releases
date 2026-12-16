@@ -3,10 +3,13 @@ import React from 'react';
 import { Printer, Receipt, FileText, CheckCircle2 } from 'lucide-react';
 import clsx from 'clsx';
 import type { SettingsForm } from '../settingsFormTypes';
+import { DOT_MATRIX_PRESETS } from '../../../utils/print/dotMatrix/dotMatrixConfig';
 
 export interface PrintingSettingsTabProps {
   printFormat: SettingsForm['printFormat'];
   setPrintFormat: SettingsForm['setPrintFormat'];
+  dotMatrixConfig: SettingsForm['dotMatrixConfig'];
+  setDotMatrixConfig: SettingsForm['setDotMatrixConfig'];
   a5Orientation: SettingsForm['a5Orientation'];
   setA5Orientation: SettingsForm['setA5Orientation'];
   timeFormat: SettingsForm['timeFormat'];
@@ -24,6 +27,8 @@ export interface PrintingSettingsTabProps {
 export const PrintingSettingsTab: React.FC<PrintingSettingsTabProps> = ({
   printFormat,
   setPrintFormat,
+  dotMatrixConfig,
+  setDotMatrixConfig,
   a5Orientation,
   setA5Orientation,
   timeFormat,
@@ -53,10 +58,10 @@ export const PrintingSettingsTab: React.FC<PrintingSettingsTabProps> = ({
 
               <div className="space-y-6">
 
-                {/* Normal Print Format Toggle: Thermal vs A5 (Half A4) vs A4 */}
+                {/* Normal Print Format Toggle: Thermal vs A5 (Half A4) vs A4 vs Dot Matrix */}
                 <div>
-                  <label className="text-[10px] font-bold text-muted-foreground/80 uppercase tracking-wider mb-3 block">Select Format for BOS / Estimate</label>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <label className="text-[10px] font-bold text-muted-foreground/80 uppercase tracking-wider mb-3 block">Select Format for Bills / Invoices</label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <button
                       type="button"
                       onClick={() => setPrintFormat('thermal')}
@@ -128,8 +133,151 @@ export const PrintingSettingsTab: React.FC<PrintingSettingsTabProps> = ({
                         </div>
                       )}
                     </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPrintFormat('dot-matrix')}
+                      className={clsx(
+                        "relative flex items-center gap-3.5 p-4 rounded-2xl border-2 transition-all duration-300 cursor-pointer text-left h-full",
+                        printFormat === 'dot-matrix'
+                          ? "border-primary bg-primary/5 shadow-md ring-1 ring-primary/10"
+                          : "border-border/80 hover:border-primary/35 hover:bg-muted/20"
+                      )}
+                    >
+                      <div className={clsx("p-2.5 rounded-xl shrink-0", printFormat === 'dot-matrix' ? "bg-violet-500/20 text-violet-600 dark:text-violet-400" : "bg-muted text-muted-foreground")}>
+                        <Printer className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-foreground truncate">Dot Matrix (ESC/P)</p>
+                        <p className="text-xs text-muted-foreground/75 mt-0.5 truncate">80/132-col raw fast draft</p>
+                      </div>
+                      {printFormat === 'dot-matrix' && (
+                        <div className="w-5 h-5 rounded-full bg-primary flex items-center justify-center shrink-0 shadow-sm shadow-primary/20">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-primary-foreground" />
+                        </div>
+                      )}
+                    </button>
                   </div>
                 </div>
+
+                {printFormat === 'dot-matrix' && (
+                  <div className="p-5 rounded-2xl border border-primary/25 bg-primary/[0.03] space-y-4 animate-in fade-in duration-200">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-extrabold text-foreground uppercase tracking-wider block">Dot Matrix (ESC/P Raw) Configuration</span>
+                        <p className="text-[11px] text-muted-foreground/75 mt-0.5">Sends raw ESC/P text directly to the printer spooler for fast draft printing on continuous forms or 76mm rolls.</p>
+                      </div>
+                      <button type="button" onClick={() => setActiveSection('hardware')} className="text-primary hover:underline text-[11px] font-bold cursor-pointer shrink-0">
+                        Select Printer &rarr;
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {DOT_MATRIX_PRESETS.map((preset) => {
+                        const active = dotMatrixConfig.paperPreset === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => setDotMatrixConfig({
+                              ...dotMatrixConfig,
+                              paperPreset: preset.id,
+                              linesPerPage: preset.defaultLinesPerPage,
+                              formFeed: preset.defaultFormFeed,
+                              condensed: preset.supportsCondensed ? dotMatrixConfig.condensed : false,
+                            })}
+                            className={clsx(
+                              "flex items-start justify-between gap-3 p-3.5 rounded-xl border text-left transition-all cursor-pointer",
+                              active ? "border-primary bg-primary/10 shadow-sm" : "border-border/70 hover:border-primary/40 bg-background/60"
+                            )}
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-foreground">{preset.label}</p>
+                              <p className="text-[11px] text-muted-foreground/75 mt-0.5">{preset.description}</p>
+                            </div>
+                            {active && <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-border/40">
+                      <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border/60 bg-background/60 cursor-pointer">
+                        <div>
+                          <span className="text-xs font-bold text-foreground block">Fast Draft Mode</span>
+                          <span className="text-[10px] text-muted-foreground">High-speed ESC x 0</span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={dotMatrixConfig.draftMode}
+                          onChange={(e) => setDotMatrixConfig({ ...dotMatrixConfig, draftMode: e.target.checked })}
+                          className="accent-primary w-4 h-4 cursor-pointer"
+                        />
+                      </label>
+
+                      {(dotMatrixConfig.paperPreset === '80col-half' || dotMatrixConfig.paperPreset === '80col-full') && (
+                        <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border/60 bg-background/60 cursor-pointer">
+                          <div>
+                            <span className="text-xs font-bold text-foreground block">Condensed (132 Col)</span>
+                            <span className="text-[10px] text-muted-foreground">Fits HSN &amp; GST cols</span>
+                          </div>
+                          <input
+                            type="checkbox"
+                            checked={dotMatrixConfig.condensed}
+                            onChange={(e) => setDotMatrixConfig({ ...dotMatrixConfig, condensed: e.target.checked })}
+                            className="accent-primary w-4 h-4 cursor-pointer"
+                          />
+                        </label>
+                      )}
+
+                      {dotMatrixConfig.paperPreset !== '76mm-roll' ? (
+                        <>
+                          <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border/60 bg-background/60 cursor-pointer">
+                            <div>
+                              <span className="text-xs font-bold text-foreground block">Form Feed (FF)</span>
+                              <span className="text-[10px] text-muted-foreground">Advance to next sheet</span>
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={dotMatrixConfig.formFeed}
+                              onChange={(e) => setDotMatrixConfig({ ...dotMatrixConfig, formFeed: e.target.checked })}
+                              className="accent-primary w-4 h-4 cursor-pointer"
+                            />
+                          </label>
+                          <div className="p-3 rounded-xl border border-border/60 bg-background/60">
+                            <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">Lines Per Page</label>
+                            <input
+                              type="number"
+                              min={12}
+                              max={127}
+                              value={dotMatrixConfig.linesPerPage}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                setDotMatrixConfig({ ...dotMatrixConfig, linesPerPage: Number.isFinite(v) ? Math.max(12, Math.min(127, v)) : 36 });
+                              }}
+                              className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-foreground"
+                            />
+                          </div>
+                        </>
+                      ) : (
+                        <div className="p-3 rounded-xl border border-border/60 bg-background/60">
+                          <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">Tear-Off Feed Lines</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={20}
+                            value={dotMatrixConfig.feedLinesAfter}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setDotMatrixConfig({ ...dotMatrixConfig, feedLinesAfter: Number.isFinite(v) ? Math.max(0, Math.min(20, v)) : 5 });
+                            }}
+                            className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-foreground"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {/* Time Format Toggle */}
                 <div className="pt-4 border-t border-border/40">

@@ -126,6 +126,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   // Hardware APIs
   printReceipt: (tenant_id: string, data: string) => ipcRenderer.invoke('hardware:printReceipt', { tenant_id, textData: data }),
+  printDotMatrix: (tenant_id: string, pages: string[], options?: { draftMode?: boolean; pitch?: '10cpi' | '12cpi' | 'condensed'; lineSpacing?: '6lpi' | '8lpi'; linesPerPage?: number; formFeed?: boolean; feedLinesAfter?: number }) => ipcRenderer.invoke('hardware:printDotMatrix', { tenant_id, pages, options }),
   openCashDrawer: (tenant_id: string) => ipcRenderer.invoke('hardware:openCashDrawer', tenant_id),
   printBarcode: (tenant_id: string, barcode: string, price?: number, name?: string, quantity?: number, sp?: number, spType?: 'SP' | 'OFF') => ipcRenderer.invoke('hardware:printBarcode', { tenant_id, barcode, price, name, quantity, sp, spType }),
   printBulkBarcodes: (tenant_id: string, items: BulkPrintItem[]) => ipcRenderer.invoke('hardware:printBulkBarcodes', { tenant_id, items }),

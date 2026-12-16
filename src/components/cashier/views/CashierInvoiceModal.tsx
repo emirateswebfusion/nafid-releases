@@ -18,6 +18,7 @@ import { settingsApi } from '../../../data/settings';
 import { parsePrintFormat } from '../../../utils/print/printFormatHelper';
 import { DEFAULT_BILL_SETTINGS, type ReceiptData, formatBillDateTime, generateReceiptText } from '../../../utils/print/receiptGenerator';
 import { generateInvoiceHtml } from '../../../utils/print/invoiceHtmlGenerator';
+import { printDotMatrixBill } from '../../../utils/print/dotMatrix/printDotMatrixBill';
 import { printingApi } from '../../../data/printing';
 import { formatDate } from '../cashierFormat';
 import { PaymentBadge } from './PaymentBadge';
@@ -128,7 +129,8 @@ export function CashierInvoiceModal({
                   const isGstOrB2B = invoiceType === 'GST' || isB2B;
                   const isHalfA4 = printFmt.format === 'half-a4';
                   const isA4 = printFmt.format === 'a4';
-                  const useA4 = isGstOrB2B || isA4 || isHalfA4;
+                  const isDotMatrix = printFmt.format === 'dot-matrix';
+                  const useA4 = !isDotMatrix && (isGstOrB2B || isA4 || isHalfA4);
                   const billSettings = { ...DEFAULT_BILL_SETTINGS, ...(printFmt.billSettings || {}) };
                   const receiptData: ReceiptData = {
                     shopName: (isGstOrB2B || billSettings.showShopName !== false) ? (shopNameVal || useAuthStore.getState().shopName || 'My Shop') : '',
@@ -174,7 +176,9 @@ export function CashierInvoiceModal({
                     isB2B,
                     a5Orientation: printFmt.a5Orientation || 'horizontal',
                   };
-                  if (useA4) {
+                  if (isDotMatrix) {
+                    await printDotMatrixBill(tenantId || 'global', receiptData, printFmt);
+                  } else if (useA4) {
                     const invoiceStyle = (!isGstOrB2B && isHalfA4) ? 'half-a4' : (printFmt.a4Style || (printFmt.format === 'a4' ? printFmt.style : undefined) || 'boxed');
                     const invoiceHtml = generateInvoiceHtml(receiptData, invoiceStyle as Parameters<typeof generateInvoiceHtml>[1]);
                     const printResult = await printingApi.printA4Html(tenantId || 'global', invoiceHtml);

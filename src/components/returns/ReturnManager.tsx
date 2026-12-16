@@ -12,6 +12,7 @@ import { RedCrossButton } from '../ui/RedCrossButton';
 import { FloatToast } from '../ui/FloatToast';
 import { generateReceiptText, DEFAULT_BILL_SETTINGS, formatBillDateTime, type ReceiptData, parseUTCDate } from '../../utils/print/receiptGenerator';
 import { generateInvoiceHtml } from '../../utils/print/invoiceHtmlGenerator';
+import { printDotMatrixBill } from '../../utils/print/dotMatrix/printDotMatrixBill';
 import { parsePrintFormat, formatPrinterError } from '../../utils/print/printFormatHelper';
 import { getStoreBusinessDate, getStoreTimezone } from '../../utils/time/timezoneHelper';
 import { isDesktopRuntime } from '../../data/client';
@@ -148,7 +149,8 @@ export function ReturnManager({ onClose, isRestricted }: { onClose: () => void; 
       const printFmt = parsePrintFormat(printFmtRaw);
       const isHalfA4 = printFmt.format === 'half-a4';
       const isA4 = printFmt.format === 'a4';
-      const useA4 = isA4 || isHalfA4;
+      const isDotMatrix = printFmt.format === 'dot-matrix';
+      const useA4 = !isDotMatrix && (isA4 || isHalfA4);
       const billSettings = { ...DEFAULT_BILL_SETTINGS, ...(printFmt.billSettings || {}) };
 
       const receiptData: ReceiptData = {
@@ -199,7 +201,16 @@ export function ReturnManager({ onClose, isRestricted }: { onClose: () => void; 
         a5Orientation: printFmt.a5Orientation || 'horizontal',
       };
 
-      if (useA4) {
+      if (isDotMatrix) {
+        const printResult = await printDotMatrixBill(tenantId || 'global', receiptData, printFmt);
+        if (printResult?.skipped) {
+          setStatusMessage({ text: formatPrinterError('No printer configured'), type: 'error' });
+        } else if (printResult && !printResult.success) {
+          setStatusMessage({ text: formatPrinterError(printResult.error), type: 'error' });
+        } else {
+          setStatusMessage({ text: 'Return bill printed successfully', type: 'success' });
+        }
+      } else if (useA4) {
         const invoiceStyle = isHalfA4 ? 'half-a4' : (printFmt.a4Style || (printFmt.format === 'a4' ? printFmt.style : undefined) || 'boxed');
         const invoiceHtml = generateInvoiceHtml(receiptData, invoiceStyle as Parameters<typeof generateInvoiceHtml>[1]);
         const printResult = await printingApi.printA4Html(tenantId || 'global', invoiceHtml);

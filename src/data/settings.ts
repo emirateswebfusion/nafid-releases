@@ -20,6 +20,14 @@ export interface PrintFormatSettings {
   receiptFont?: string | null;
   style?: string | null;
   format?: string | null;
+  dotMatrix?: {
+    paperPreset?: '80col-half' | '80col-full' | '136col-wide' | '76mm-roll';
+    condensed?: boolean;
+    draftMode?: boolean;
+    linesPerPage?: number;
+    formFeed?: boolean;
+    feedLinesAfter?: number;
+  } | null;
   billSettings?: Record<string, unknown> | null;
   scrapBillSettings?: Record<string, unknown> | null;
   showProductOffers?: boolean | null;

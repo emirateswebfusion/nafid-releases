@@ -1,5 +1,6 @@
 import { priceReturnLine, totalReturnLines } from '../../../utils/pricing/returnPricing';
 import { generateInvoiceHtml } from '../../../utils/print/invoiceHtmlGenerator';
+import { printDotMatrixBill } from '../../../utils/print/dotMatrix/printDotMatrixBill';
 import type * as B from '../billingTypes';
 import type React from 'react';
 import { isDesktopRuntime } from '../../../data/client';
@@ -133,7 +134,8 @@ export function useReturnFromCart(ctx: UseReturnFromCartContext) {
         const printFmt = parsePrintFormat(printFmtRaw);
         const isHalfA4 = printFmt.format === 'half-a4';
         const isA4 = printFmt.format === 'a4';
-        const useA4 = isA4 || isHalfA4;
+        const isDotMatrix = printFmt.format === 'dot-matrix';
+        const useA4 = !isDotMatrix && (isA4 || isHalfA4);
         const thermalWidth = printFmt.width ? Number(printFmt.width) / 10 : (cfg?.receiptWidthCm ? Number(cfg.receiptWidthCm) : 8.0);
         const thermalStyle = printFmt.thermalStyle || 'standard';
         const billSettings = { ...DEFAULT_BILL_SETTINGS, ...(printFmt.billSettings || {}) };
@@ -181,7 +183,9 @@ export function useReturnFromCart(ctx: UseReturnFromCartContext) {
           a5Orientation: printFmt.a5Orientation || 'horizontal',
         };
         let printResult;
-        if (useA4) {
+        if (isDotMatrix) {
+          printResult = await printDotMatrixBill(tid, returnReceiptData, printFmt);
+        } else if (useA4) {
           const invoiceStyle = isHalfA4 ? 'half-a4' : (printFmt.a4Style || 'boxed');
           const invoiceHtml = generateInvoiceHtml(returnReceiptData, invoiceStyle as Parameters<typeof generateInvoiceHtml>[1]);
           printResult = await printingApi.printA4Html(tid, invoiceHtml);

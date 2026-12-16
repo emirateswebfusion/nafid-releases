@@ -153,6 +153,7 @@ export interface IElectronAPI {
   settingsGetAll?: (payload: { tenant_id: string }) => Promise<Record<string, unknown>>;
   settingsSet: (payload: { tenant_id: string; key: string; value: unknown }) => Promise<{ success: boolean; error?: string }>;
   printReceipt: (tenant_id: string, data: string) => Promise<{ success: boolean; error?: string; skipped?: boolean }>;
+  printDotMatrix: (tenant_id: string, pages: string[], options?: { draftMode?: boolean; pitch?: '10cpi' | '12cpi' | 'condensed'; lineSpacing?: '6lpi' | '8lpi'; linesPerPage?: number; formFeed?: boolean; feedLinesAfter?: number }) => Promise<{ success: boolean; error?: string; skipped?: boolean }>;
   dbDeleteInvoice: (invoice_id: string) => Promise<{ success: boolean; error?: string }>;
   dbGetDeletedInvoices: (tenantId: string) => Promise<DeletedInvoice[]>;
   dbRestoreInvoice: (invoice_id: string) => Promise<{ success: boolean; error?: string }>;

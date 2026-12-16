@@ -1,10 +1,13 @@
+import type { DotMatrixConfig } from './dotMatrix/dotMatrixConfig';
+
 export interface PrintFormatConfig {
-  format: 'thermal' | 'a4' | 'half-a4';
+  format: 'thermal' | 'a4' | 'half-a4' | 'dot-matrix';
   thermalStyle?: string;
   a4Style?: string;
   a5Orientation?: 'horizontal' | 'vertical';
   width?: number;
   style?: string;
+  dotMatrix?: Partial<DotMatrixConfig>;
   showProductOffers?: boolean;
   showPriceOverrideMrp?: boolean;
   openCashDrawerOnPending?: boolean;
@@ -20,13 +23,13 @@ export function parsePrintFormat(val: unknown): PrintFormatConfig {
 
   if (!val) return { format: 'thermal', thermalStyle: defaultThermal, a4Style: defaultA4 };
   if (typeof val === 'string') {
-    if (val === 'half-a4' || val === 'a4' || val === 'thermal') {
+    if (val === 'half-a4' || val === 'a4' || val === 'thermal' || val === 'dot-matrix') {
       return { format: val, thermalStyle: defaultThermal, a4Style: defaultA4 };
     }
     try {
       const parsed = JSON.parse(val);
       if (parsed && typeof parsed === 'object') return parsePrintFormat(parsed);
-      if (typeof parsed === 'string' && (parsed === 'half-a4' || parsed === 'a4' || parsed === 'thermal')) {
+      if (typeof parsed === 'string' && (parsed === 'half-a4' || parsed === 'a4' || parsed === 'thermal' || parsed === 'dot-matrix')) {
         return { format: parsed, thermalStyle: defaultThermal, a4Style: defaultA4 };
       }
     } catch {
@@ -34,7 +37,8 @@ export function parsePrintFormat(val: unknown): PrintFormatConfig {
     }
   }
   if (typeof val === 'object') {
-    const fmt = ((val as PrintFormatConfig).format === 'half-a4' || (val as PrintFormatConfig).format === 'a4' || (val as PrintFormatConfig).format === 'thermal') ? (val as PrintFormatConfig).format : 'thermal';
+    const rawFmt = (val as PrintFormatConfig).format;
+    const fmt = (rawFmt === 'half-a4' || rawFmt === 'a4' || rawFmt === 'thermal' || rawFmt === 'dot-matrix') ? rawFmt : 'thermal';
     const thermalStyle = (val as Partial<PrintFormatConfig>).thermalStyle || (fmt === 'thermal' ? (val as Partial<PrintFormatConfig>).style : undefined) || defaultThermal;
     const a4Style = (val as Partial<PrintFormatConfig>).a4Style || (fmt === 'a4' ? (val as Partial<PrintFormatConfig>).style : undefined) || defaultA4;
     return { ...val, format: fmt, thermalStyle, a4Style };
