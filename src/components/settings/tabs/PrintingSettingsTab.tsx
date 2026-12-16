@@ -218,7 +218,7 @@ export const PrintingSettingsTab: React.FC<PrintingSettingsTabProps> = ({
                       {(dotMatrixConfig.paperPreset === '80col-half' || dotMatrixConfig.paperPreset === '80col-full') && (
                         <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border/60 bg-background/60 cursor-pointer">
                           <div>
-                            <span className="text-xs font-bold text-foreground block">Condensed (132 Col)</span>
+                            <span className="text-xs font-bold text-foreground block">Condensed (120 Col)</span>
                             <span className="text-[10px] text-muted-foreground">Fits HSN &amp; GST cols</span>
                           </div>
                           <input
