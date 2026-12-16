@@ -101,15 +101,20 @@ export function resolveDotMatrixConfig(raw?: Partial<DotMatrixConfig> | null): D
 export function getDotMatrixColumns(cfg: DotMatrixConfig): number {
   if (cfg.paperPreset === '76mm-roll') return 42;
   if (cfg.paperPreset === '136col-wide') return 136;
-  return cfg.condensed ? 132 : 80;
+  return cfg.condensed ? 120 : 80;
 }
 
 /** Maps frontend DotMatrixConfig into Electron ESC/P transport options. */
 export function toEscPOptions(cfg: DotMatrixConfig): DotMatrixPrintOptions {
   const isRoll = cfg.paperPreset === '76mm-roll';
+  const isWideCarriage = cfg.paperPreset === '136col-wide';
+  const pitch: DotMatrixPrintOptions['pitch'] =
+    !isRoll && !isWideCarriage && cfg.condensed
+      ? 'condensed'
+      : (!isRoll && !isWideCarriage ? '12cpi' : '10cpi');
   return {
     draftMode: cfg.draftMode,
-    pitch: !isRoll && cfg.condensed && cfg.paperPreset !== '136col-wide' ? 'condensed' : '10cpi',
+    pitch,
     lineSpacing: '6lpi',
     linesPerPage: cfg.formFeed && cfg.linesPerPage > 0 ? cfg.linesPerPage : undefined,
     formFeed: cfg.formFeed,

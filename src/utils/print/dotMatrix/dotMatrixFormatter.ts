@@ -78,10 +78,10 @@ interface ColumnDef {
 }
 
 function getColumnLayout(cols: number, isGst: boolean): ColumnDef {
-  if (cols >= 132) {
-    // Wide / Condensed layout (132 or 136 chars)
-    // 10 columns separated by single spaces (9 spaces)
-    const fixed = 4 + 8 + 9 + 10 + 9 + 7 + 11 + 13 + 9; // = 80
+  if (cols >= 120) {
+    // Wide / Condensed layout (120 or 136 chars)
+    // 9 columns separated by single spaces (8 spaces)
+    const fixed = 4 + 8 + 9 + 10 + 9 + 7 + 11 + 13 + 8; // = 79
     const name = Math.max(24, cols - fixed);
     return { sl: 4, name, hsn: 8, qty: 9, rate: 10, disc: 9, taxPct: 7, taxAmt: 11, total: 13 };
   }
@@ -118,7 +118,7 @@ export function generateDotMatrixPages(
   const sep = '-'.repeat(cols);
   const dSep = '='.repeat(cols);
   const layout = getColumnLayout(cols, isGst);
-  const isWide = cols >= 132;
+  const isWide = cols >= 120;
 
   const buildHeaderLines = (continuationPage?: number): string[] => {
     const lines: string[] = [];

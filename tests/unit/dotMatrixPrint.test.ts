@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { buildEscPDocument, sanitizeForEscP, ESCP_INIT, ESCP_FORM_FEED, ESCP_CONDENSED_ON } from '../../electron/hardware/escP';
 import { generateDotMatrixPages } from '../../src/utils/print/dotMatrix/dotMatrixFormatter';
+import { resolveDotMatrixConfig, toEscPOptions } from '../../src/utils/print/dotMatrix/dotMatrixConfig';
 import { parsePrintFormat } from '../../src/utils/print/printFormatHelper';
 import { DEFAULT_BILL_SETTINGS, type ReceiptData } from '../../src/utils/print/receiptGenerator';
 
@@ -92,7 +93,7 @@ describe('Dot matrix bill formatter', () => {
     }
   });
 
-  it('includes HSN and Tax Amt columns in 132-col condensed mode', () => {
+  it('includes HSN and Tax Amt columns in 120-col condensed mode', () => {
     const pages = generateDotMatrixPages(makeSampleReceipt(1), {
       paperPreset: '80col-half',
       condensed: true,
@@ -102,6 +103,19 @@ describe('Dot matrix bill formatter', () => {
     expect(pages[0]).toContain('HSN');
     expect(pages[0]).toContain('Tax Amt');
     expect(pages[0]).toContain('100630');
+    for (const line of pages[0].split('\n')) {
+      const visible = line.replace(/\[\[BOLD:(.*?)\]\]/g, '$1');
+      expect(visible.length).toBeLessThanOrEqual(120);
+    }
+  });
+
+  it('uses 12 CPI for 80-col presets so 80 chars fit inside tractor-feed margins', () => {
+    const half = toEscPOptions(resolveDotMatrixConfig({ paperPreset: '80col-half', condensed: false }));
+    const wide = toEscPOptions(resolveDotMatrixConfig({ paperPreset: '136col-wide', condensed: false }));
+    const cond = toEscPOptions(resolveDotMatrixConfig({ paperPreset: '80col-half', condensed: true }));
+    expect(half.pitch).toBe('12cpi');
+    expect(wide.pitch).toBe('10cpi');
+    expect(cond.pitch).toBe('condensed');
   });
 
   it('paginates long bills across multiple continuous forms', () => {
