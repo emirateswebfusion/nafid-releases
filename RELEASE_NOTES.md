@@ -1,3 +1,11 @@
+# Nafid POS v2.2.111
+
+## What's New
+
+- **Unified Staff Credit Balance Across Ledger, Billing & Returns**: Fixed staff credit balance consistency by ordering `staff_ledger` queries by `transaction_date DESC, created_at DESC, ledger_id DESC`, adding tenant-scoped `STAFF_RETURN` ledger/adjustment entries on returns against staff credit bills, refreshing staff balances after checkout in `useCustomerDirectory`, and displaying debit/credit directions cleanly in `StaffPayTabs` (PR #155).
+
+**Download:** [Nafid-Setup-2.2.111.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.111/Nafid-Setup-2.2.111.exe)
+
 # Nafid POS v2.2.110
 
 ## What's New
