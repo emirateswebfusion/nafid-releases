@@ -1,3 +1,12 @@
+# Nafid POS v2.2.109
+
+## What's New
+
+- **ESC/P Raw Dot Matrix Bill Printing**: Added production raw ESC/P dot matrix printing (`electron/hardware/escP.ts`, `rawSpooler.ts`, and `src/utils/print/dotMatrix/*`) supporting Windows raw spooler and network dot matrix printers across billing checkout, scrap checkout, returns, cashier modal, and sales reprints (PR #153).
+- **Dot Matrix Printing Settings**: Added Dot Matrix format and printer configuration controls in Printing Settings (`PrintingSettingsTab.tsx`), including column width, condensed/CPI options, form-feed settings, and test print.
+
+**Download:** [Nafid-Setup-2.2.109.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.109/Nafid-Setup-2.2.109.exe)
+
 # Nafid POS v2.2.108
 
 ## What's New
