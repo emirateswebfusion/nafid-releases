@@ -47,17 +47,7 @@ export function useCustomerDirectory({ tenantId, staffCreditBilling, parties, cu
     loadCustomers();
   }, [loadCustomers]);
 
-  // Reload customers after a bill is completed so new customers appear immediately
-  useEffect(() => {
-    const handleCheckoutCompleted = () => {
-      loadCustomers();
-    };
-    window.addEventListener('checkout:completed', handleCheckoutCompleted);
-    return () => window.removeEventListener('checkout:completed', handleCheckoutCompleted);
-  }, [loadCustomers]);
-
-  // Load all active staff when staff credit billing feature flag is enabled
-  useEffect(() => {
+  const loadStaff = useCallback(() => {
     if (staffCreditBilling && hasBridge('dbGetStaff')) {
       staffApi.getStaff({ tenant_id: tenantId || 'global', status: 'ACTIVE' })
         .then((data: unknown) => {
@@ -66,11 +56,28 @@ export function useCustomerDirectory({ tenantId, staffCreditBilling, parties, cu
           }
         })
         .catch(() => {});
-    } else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- staffCreditBilling or tenantId turning off this directory clears stale staff matches after the setting change commits.
-      setAllStaffList([]);
     }
   }, [staffCreditBilling, tenantId]);
+
+  const activeStaffList = useMemo(
+    () => (staffCreditBilling ? allStaffList : []),
+    [staffCreditBilling, allStaffList],
+  );
+
+  // Reload customers and staff after a bill is completed so balances and new customers appear immediately
+  useEffect(() => {
+    const handleCheckoutCompleted = () => {
+      loadCustomers();
+      loadStaff();
+    };
+    window.addEventListener('checkout:completed', handleCheckoutCompleted);
+    return () => window.removeEventListener('checkout:completed', handleCheckoutCompleted);
+  }, [loadCustomers, loadStaff]);
+
+  // Load all active staff when staff credit billing feature flag is enabled
+  useEffect(() => {
+    loadStaff();
+  }, [loadStaff]);
 
   // Customer autofill search by name or phone
   useEffect(() => {
@@ -111,20 +118,20 @@ export function useCustomerDirectory({ tenantId, staffCreditBilling, parties, cu
   const filteredCustomerSuggestions = useMemo(
     () => filterCustomerSuggestions(
       { name: customerName, phone: customerPhone },
-      { staff: allStaffList, searchResults: customerSearchResults, customers: allCustomersList, staffEnabled: Boolean(staffCreditBilling) },
+      { staff: activeStaffList, searchResults: customerSearchResults, customers: allCustomersList, staffEnabled: Boolean(staffCreditBilling) },
       cachedPartyCustomers,
       cachedPartyMap,
     ),
-    [customerName, customerPhone, customerSearchResults, allCustomersList, allStaffList, staffCreditBilling, cachedPartyCustomers, cachedPartyMap],
+    [customerName, customerPhone, customerSearchResults, allCustomersList, activeStaffList, staffCreditBilling, cachedPartyCustomers, cachedPartyMap],
   );
 
   const findMatchingParty = useCallback(
     (name?: string, phone?: string) => matchParty(
-      { parties, customers: allCustomersList, searchResults: customerSearchResults, staffEnabled: Boolean(staffCreditBilling) },
+      { parties, customers: allCustomersList, searchResults: customerSearchResults, staff: activeStaffList, staffEnabled: Boolean(staffCreditBilling) },
       name,
       phone,
     ),
-    [parties, allCustomersList, customerSearchResults, staffCreditBilling],
+    [parties, allCustomersList, customerSearchResults, activeStaffList, staffCreditBilling],
   );
 
   return { allCustomersList, filteredCustomerSuggestions, findMatchingParty, setCustomerSearchResults };

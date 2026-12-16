@@ -38,7 +38,7 @@ export const findOneStaffLedgerByStaffId = (db: Db) => db.prepare(`
     SELECT COALESCE(running_balance, 0) as balance
     FROM staff_ledger
     WHERE staff_id = ? AND tenant_id = ?
-    ORDER BY created_at DESC, ledger_id DESC
+    ORDER BY transaction_date DESC, created_at DESC, ledger_id DESC
     LIMIT 1
   `);
 
@@ -159,7 +159,7 @@ export function getStaffStatement(db: Db, args: { tenantId: string; params: { te
         SELECT COALESCE(running_balance, 0)
         FROM staff_ledger sl
         WHERE sl.staff_id = s.staff_id AND sl.tenant_id = s.tenant_id
-        ORDER BY sl.created_at DESC, sl.ledger_id DESC
+        ORDER BY sl.transaction_date DESC, sl.created_at DESC, sl.ledger_id DESC
         LIMIT 1
       ) as current_balance
     FROM staff s

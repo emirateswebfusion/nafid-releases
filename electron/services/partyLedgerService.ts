@@ -229,7 +229,7 @@ export function syncInvoiceCreditLedger(
       setInvoiceReturnCreditUse(db, tenantId, invoiceNumber, false);
 
       // Also clean up any staff ledger entries for this invoice
-      const staffTxToDelete = partyLedgerSql.findStaffTransactionsByReferenceNumberAndType(db).all(invoiceNumber) as StaffTransactionRow[];
+      const staffTxToDelete = partyLedgerSql.findStaffTransactionsByReferenceNumberAndType(db).all(tenantId, invoiceNumber) as StaffTransactionRow[];
       for (const stx of staffTxToDelete) {
         partyLedgerSql.deleteStaffLedgerByTransactionId(db).run(stx.transaction_id);
         partyLedgerSql.deleteStaffTransactionByTransactionId(db).run(stx.transaction_id);
@@ -245,31 +245,12 @@ export function syncInvoiceCreditLedger(
     const invoiceGrandTotal = terms.total;
 
     // ── 3. STAFF PURCHASES go to the staff ledger ───────────────────────────
-    let isStaffCreditBillingEnabled = false;
-    try {
-      const sfRow = partyLedgerSql.findOneSettingByKey(db).get(tenantId) as SettingRow | undefined;
-      if (sfRow?.value) {
-        const parsed: unknown = typeof sfRow.value === 'string' ? JSON.parse(sfRow.value) : sfRow.value;
-        isStaffCreditBillingEnabled = Boolean((parsed as Record<string, unknown>)?.staff_credit_billing);
-      }
-    } catch { /* ignore */ }
-
-    let targetStaff: StaffRow | null | undefined = null;
-    const isExplicitStaff = Boolean(invoice.is_staff || invoice.isStaffCustomer);
-    const staffIdParam = invoice.staff_id || (isExplicitStaff ? invoice.customer_id : null);
-
-    if (staffIdParam) {
-      targetStaff = partyLedgerSql.findStaffByStaffId(db).get(staffIdParam) as StaffRow | undefined;
-    } else if (invoice.customer_id && (isExplicitStaff || isStaffCreditBillingEnabled)) {
-      targetStaff = partyLedgerSql.findStaffByStaffId(db).get(invoice.customer_id) as StaffRow | undefined;
-    }
-
-    if (!targetStaff && (isExplicitStaff || isStaffCreditBillingEnabled) && invoice.customer_phone) {
-      const cleanPh = (invoice.customer_phone || '').replace(/\D/g, '');
-      if (cleanPh.length >= 7) {
-        targetStaff = partyLedgerSql.findOneStaffByPhone(db).get(invoice.customer_phone.trim(), `%${cleanPh.slice(-10)}`) as StaffRow | undefined;
-      }
-    }
+    const targetStaff = resolveStaffForDocument(db, tenantId, {
+      staffId: invoice.staff_id,
+      isStaff: Boolean(invoice.is_staff || invoice.isStaffCustomer),
+      customerId: invoice.customer_id,
+      customerPhone: invoice.customer_phone,
+    });
 
     if (targetStaff) {
       // A staff bill never stays in the party ledger.
@@ -283,11 +264,14 @@ export function syncInvoiceCreditLedger(
         const country = getStoreCountrySetting(db, tenantId);
         const cur = storeMoneyProfile(country).prefix;
         const desc = `Staff Purchase - Bill #${invoiceNumber} (Total ${cur}${storeMoneyFixed(invoiceGrandTotal, country)})`;
-        const existingStaffTx = partyLedgerSql.findOneStaffTransactionByReferenceNumberAndType(db).get(invoiceNumber) as StaffTransactionRow | undefined;
+        const existingStaffTx = partyLedgerSql.findOneStaffTransactionByReferenceNumberAndType(db).get(tenantId, invoiceNumber) as StaffTransactionRow | undefined;
 
         if (existingStaffTx) {
           partyLedgerSql.updateStaffTransactionByTransactionId(db).run(targetStaff.staff_id, creditDue, desc, txDate, existingStaffTx.transaction_id);
           partyLedgerSql.updateStaffLedgerByTransactionId(db).run(targetStaff.staff_id, creditDue, desc, txDate, existingStaffTx.transaction_id);
+          if (existingStaffTx.staff_id && existingStaffTx.staff_id !== targetStaff.staff_id) {
+            recalcStaffLedgerBalances(db, tenantId, existingStaffTx.staff_id);
+          }
         } else {
           const txId = crypto.randomUUID();
           const ledgerId = crypto.randomUUID();
@@ -303,7 +287,7 @@ export function syncInvoiceCreditLedger(
         }
         recalcStaffLedgerBalances(db, tenantId, targetStaff.staff_id);
       } else {
-        const staffTxToRemove = partyLedgerSql.findStaffTransactionsByReferenceNumberAndTypeStaffPurchase(db).all(invoiceNumber) as StaffTransactionRow[];
+        const staffTxToRemove = partyLedgerSql.findStaffTransactionsByReferenceNumberAndTypeStaffPurchase(db).all(tenantId, invoiceNumber) as StaffTransactionRow[];
         for (const stx of staffTxToRemove) {
           partyLedgerSql.deleteStaffLedgerByTransactionId(db).run(stx.transaction_id);
           partyLedgerSql.deleteStaffTransactionByTransactionId(db).run(stx.transaction_id);
@@ -410,10 +394,54 @@ export function syncInvoiceCreditLedger(
   }
 }
 
+/** Resolve a staff member from an invoice or return when staff credit billing is enabled or explicit. */
+function resolveStaffForDocument(
+  db: Db,
+  tenantId: string,
+  doc: { staffId?: string | null; isStaff?: boolean; customerId?: string | null; customerPhone?: string | null }
+): StaffRow | null {
+  let isStaffCreditBillingEnabled = false;
+  try {
+    const sfRow = partyLedgerSql.findOneSettingByKey(db).get(tenantId) as SettingRow | undefined;
+    if (sfRow?.value) {
+      const parsed: unknown = typeof sfRow.value === 'string' ? JSON.parse(sfRow.value) : sfRow.value;
+      isStaffCreditBillingEnabled = Boolean((parsed as Record<string, unknown>)?.staff_credit_billing);
+    }
+  } catch { /* ignore */ }
+
+  let targetStaff: StaffRow | undefined;
+  const isExplicitStaff = Boolean(doc.isStaff);
+  const staffIdParam = doc.staffId || (isExplicitStaff ? doc.customerId : null);
+
+  if (staffIdParam) {
+    targetStaff = partyLedgerSql.findStaffByStaffId(db).get(staffIdParam) as StaffRow | undefined;
+  } else if (doc.customerId && (isExplicitStaff || isStaffCreditBillingEnabled)) {
+    targetStaff = partyLedgerSql.findStaffByStaffId(db).get(doc.customerId) as StaffRow | undefined;
+  }
+
+  if (!targetStaff && (isExplicitStaff || isStaffCreditBillingEnabled) && doc.customerPhone) {
+    const cleanPh = (doc.customerPhone || '').replace(/\D/g, '');
+    if (cleanPh.length >= 7) {
+      targetStaff = partyLedgerSql.findOneStaffByPhone(db).get(doc.customerPhone.trim(), `%${cleanPh.slice(-10)}`) as StaffRow | undefined;
+    }
+  }
+
+  return targetStaff || null;
+}
+
 /** Retire every ledger row of a return (the return, its money refund and its credit uses). */
 export function removeReturnLedger(db: Db, tenantId: string, returnNumber: string) {
   const rows = partyLedgerSql.findReturnLedgerEntries(db).all({ tenant: tenantId, ret: returnNumber }) as PartyLedgerRow[];
   retireEntries(db, rows);
+
+  const staffTxToDelete = partyLedgerSql.findStaffReturnTransactionsByReferenceNumber(db).all(tenantId, returnNumber, `${returnNumber}-ADJ-%`) as StaffTransactionRow[];
+  const affectedStaff = new Set<string>();
+  for (const stx of staffTxToDelete) {
+    partyLedgerSql.deleteStaffLedgerByTransactionId(db).run(stx.transaction_id);
+    partyLedgerSql.deleteStaffTransactionByTransactionId(db).run(stx.transaction_id);
+    if (stx.staff_id) affectedStaff.add(stx.staff_id);
+  }
+  for (const sid of affectedStaff) recalcStaffLedgerBalances(db, tenantId, sid);
 }
 
 /**
@@ -460,6 +488,62 @@ export function syncReturnLedger(
 
     const amount = Math.max(0, moneyFor(getStoreCountrySetting(db, params.tenant_id))(params.amount ?? params.grand_total));
     if (amount <= 0) return;
+
+    const targetStaff = resolveStaffForDocument(db, tenantId, {
+      customerId: params.customer_id,
+      customerPhone: custPhone,
+    });
+    if (targetStaff) {
+      // A staff return never stays in the party ledger.
+      const existingPartyRows = partyLedgerSql.findReturnLedgerEntries(db).all({ tenant: tenantId, ret: returnNumber }) as PartyLedgerRow[];
+      retireEntries(db, existingPartyRows);
+
+      const refundMethod = (params.refund_method || '').toUpperCase();
+      const isMoneyRefund = ['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'CHEQUE'].includes(refundMethod);
+      const refKey = params.adjusted_invoice_number ? `${returnNumber}-ADJ-${params.adjusted_invoice_number}` : returnNumber;
+
+      if (isMoneyRefund && !params.adjusted_invoice_number) {
+        const oldTx = partyLedgerSql.findOneStaffReturnTransactionByReferenceNumber(db).get(tenantId, refKey) as StaffTransactionRow | undefined;
+        if (oldTx) {
+          partyLedgerSql.deleteStaffLedgerByTransactionId(db).run(oldTx.transaction_id);
+          partyLedgerSql.deleteStaffTransactionByTransactionId(db).run(oldTx.transaction_id);
+          recalcStaffLedgerBalances(db, tenantId, targetStaff.staff_id);
+        }
+        return;
+      }
+
+      const txDate = params.created_at || localTimestamp();
+      const nowTimestamp = localTimestamp();
+      const refText = params.invoice_number ? ` (Ref: ${params.invoice_number})` : '';
+      const isAdjustmentUse = Boolean(params.adjusted_invoice_number);
+      const debit = isAdjustmentUse ? 0 : amount;
+      const credit = isAdjustmentUse ? amount : 0;
+      const desc = isAdjustmentUse
+        ? `Staff Return credit ${returnNumber} used on ${params.adjusted_invoice_number}`
+        : `Staff Return ${returnNumber}${refText}`;
+
+      const earlier = partyLedgerSql.findOneStaffReturnTransactionByReferenceNumber(db).get(tenantId, refKey) as StaffTransactionRow | undefined;
+      if (earlier) {
+        partyLedgerSql.updateStaffTransactionByTransactionId(db).run(targetStaff.staff_id, amount, desc, txDate, earlier.transaction_id);
+        partyLedgerSql.updateStaffReturnLedgerByTransactionId(db).run(targetStaff.staff_id, debit, credit, desc, txDate, earlier.transaction_id);
+        if (earlier.staff_id && earlier.staff_id !== targetStaff.staff_id) {
+          recalcStaffLedgerBalances(db, tenantId, earlier.staff_id);
+        }
+      } else {
+        const txId = crypto.randomUUID();
+        const ledgerId = crypto.randomUUID();
+        partyLedgerSql.insertStaffReturnTransaction(db).run(
+          txId, tenantId, targetStaff.staff_id, amount, isAdjustmentUse ? 'ADJUST_BILL' : (refundMethod || 'CREDIT'),
+          refKey, desc, params.user_id || null, params.user_name || null, txDate, nowTimestamp, nowTimestamp
+        );
+        partyLedgerSql.insertStaffReturnLedger(db).run(
+          ledgerId, tenantId, targetStaff.staff_id, txId, txDate, desc,
+          debit, credit, params.user_id || null, nowTimestamp
+        );
+      }
+      recalcStaffLedgerBalances(db, tenantId, targetStaff.staff_id);
+      return;
+    }
 
     const identityResult = CustomerIdentityService.findOrCreateCustomerAndParty(db, tenantId, {
       customer_id: params.customer_id || undefined,
