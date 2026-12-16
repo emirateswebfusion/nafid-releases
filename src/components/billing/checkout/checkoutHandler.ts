@@ -16,6 +16,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { v4 as uuidv4 } from 'uuid';
 import { generateReceiptText, DEFAULT_BILL_SETTINGS, formatBillDateTime, type ReceiptData } from '../../../utils/print/receiptGenerator';
 import { generateInvoiceHtml } from '../../../utils/print/invoiceHtmlGenerator';
+import { printDotMatrixBill } from '../../../utils/print/dotMatrix/printDotMatrixBill';
 import { formatWhatsAppBillMessage } from '../../../utils/print/whatsappBillHelper';
 import { parsePrintFormat, formatPrinterError } from '../../../utils/print/printFormatHelper';
 import { useTabStore } from '../../../store/tabStore';
@@ -209,8 +210,9 @@ export function createCheckoutHandler(ctx: CheckoutContext) {
       const openCashDrawerOnPending = printFmt.openCashDrawerOnPending === true;
       const isHalfA4 = printFmt.format === 'half-a4';
       const isA4 = printFmt.format === 'a4';
+      const isDotMatrix = printFmt.format === 'dot-matrix';
       const isGstOrB2B = invoiceType === 'GST' || isB2B;
-      const useA4 = isGstOrB2B || isA4 || isHalfA4;
+      const useA4 = !isDotMatrix && (isGstOrB2B || isA4 || isHalfA4);
       const billSettings = { ...DEFAULT_BILL_SETTINGS, ...(printFmt.billSettings || {}) };
 
       const state = useCartStore.getState();
@@ -595,7 +597,19 @@ export function createCheckoutHandler(ctx: CheckoutContext) {
       printSuccess = true;
       if (!saveOnly) {
         try {
-          if (useA4) {
+          if (isDotMatrix) {
+            const printResult = await printDotMatrixBill(tenantId || 'global', receiptData, printFmt);
+            if (!printResult.success) {
+              printSuccess = false;
+              console.warn('[Checkout] Dot matrix print failed (invoice saved):', printResult.error);
+              setHardwareError(formatPrinterError(printResult.error));
+              setTimeout(() => setHardwareError(null), 5000);
+            } else if (printResult.skipped) {
+              printSuccess = false;
+              setHardwareError(formatPrinterError('No printer configured'));
+              setTimeout(() => setHardwareError(null), 5000);
+            }
+          } else if (useA4) {
             const invoiceStyle = (!isGstOrB2B && isHalfA4) ? 'half-a4' : (printFmt.a4Style || (printFmt.format === 'a4' ? printFmt.style : undefined) || 'boxed');
             const invoiceHtml = generateInvoiceHtml(receiptData, invoiceStyle as B.InvoiceStyle);
             const printResult = await printingApi.printA4Html(tenantId || 'global', invoiceHtml);

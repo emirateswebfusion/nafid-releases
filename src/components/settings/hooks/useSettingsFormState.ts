@@ -4,6 +4,7 @@ import { getStoreCountry, getStoreVatInclusive, type StoreCountry } from '../../
 import { type PrinterConfig, type OsPrinterRow, type ServiceChargeProductRow } from '../settingsTypes';
 import { getStoreTimezone } from '../../../utils/time/timezoneHelper';
 import { type BillSettings, DEFAULT_BILL_SETTINGS } from '../../../utils/print/receiptGenerator';
+import { DEFAULT_DOT_MATRIX_CONFIG, type DotMatrixConfig } from '../../../utils/print/dotMatrix/dotMatrixConfig';
 import { type CodeType, DEFAULT_CODE_TYPE } from '../../../config/labelCodeTypes';
 import { type BillingUIConfig, useBillingUIStore } from '../../../store/billingUIStore';
 import { type StaffDataMaskingConfig, DEFAULT_STAFF_DATA_MASKING_CONFIG } from '../../../utils/security/staffDataMasking';
@@ -69,7 +70,8 @@ export function useSettingsFormState() {
   const [billSettings, setBillSettings] = useState<BillSettings>({ ...DEFAULT_BILL_SETTINGS });
   const [scrapBillSettings, setScrapBillSettings] = useState<BillSettings>({ ...DEFAULT_BILL_SETTINGS });
   const [showFullyPaidCashInLedger, setShowFullyPaidCashInLedger] = useState(false);
-  const [printFormat, setPrintFormat] = useState<'thermal' | 'a4' | 'half-a4'>('thermal');
+  const [printFormat, setPrintFormat] = useState<'thermal' | 'a4' | 'half-a4' | 'dot-matrix'>('thermal');
+  const [dotMatrixConfig, setDotMatrixConfig] = useState<DotMatrixConfig>({ ...DEFAULT_DOT_MATRIX_CONFIG });
   const [a5Orientation, setA5Orientation] = useState<'horizontal' | 'vertical'>('horizontal');
   const [labelCodeType, setLabelCodeType] = useState<CodeType>(DEFAULT_CODE_TYPE);
   const [labelShowShopName, setLabelShowShopName] = useState(true);
@@ -161,6 +163,7 @@ export function useSettingsFormState() {
     setAutoCloseCashDrawer, autoCloseCashDrawerTime, setAutoCloseCashDrawerTime, defaultOpeningBalance,
     setDefaultOpeningBalance, receiptFont, setReceiptFont, billSettings, setBillSettings, scrapBillSettings,
     setScrapBillSettings, showFullyPaidCashInLedger, setShowFullyPaidCashInLedger, printFormat, setPrintFormat,
+    dotMatrixConfig, setDotMatrixConfig,
     a5Orientation, setA5Orientation, labelCodeType, setLabelCodeType, labelShowShopName, setLabelShowShopName,
     printWidth, setPrintWidth, thermalStyle, setThermalStyle, a4Style, setA4Style, previewFormat, setPreviewFormat,
     previewStyle, setPreviewStyle, bankName, setBankName, bankAccount, setBankAccount, bankIfsc, setBankIfsc,

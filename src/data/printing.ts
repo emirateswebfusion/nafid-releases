@@ -10,9 +10,19 @@ export interface BulkPrintItem {
   spType?: 'SP' | 'OFF';
 }
 
-/** Receipt/A4/barcode printing and the cash drawer kick. Channel catalog — the only way UI code reaches these IPC channels. */
+export interface DotMatrixPrintOptions {
+  draftMode?: boolean;
+  pitch?: '10cpi' | '12cpi' | 'condensed';
+  lineSpacing?: '6lpi' | '8lpi';
+  linesPerPage?: number;
+  formFeed?: boolean;
+  feedLinesAfter?: number;
+}
+
+/** Receipt/A4/barcode/dot-matrix printing and the cash drawer kick. Channel catalog — the only way UI code reaches these IPC channels. */
 export const printingApi = bindBridge({
   printReceipt: 'printReceipt',
+  printDotMatrix: 'printDotMatrix',
   openCashDrawer: 'openCashDrawer',
   printBarcode: 'printBarcode',
   printBulkBarcodes: 'printBulkBarcodes',

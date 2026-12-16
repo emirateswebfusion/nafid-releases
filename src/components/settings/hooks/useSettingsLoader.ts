@@ -1,4 +1,5 @@
 import { loadStoreProfileSettings } from '../loadStoreProfileSettings';
+import { parseLoadedPrintFormat } from '../loadPrintFormatSettings';
 import type { LoadedSettings } from '../loadedSettingsTypes';
 import type React from 'react';
 import { logError, appApi } from '../../../data/app';
@@ -10,7 +11,7 @@ import { STAFF_DATA_MASKING_KEY, parseStaffDataMaskingConfig, DEFAULT_STAFF_DATA
 import { EMERGENCY_PANIC_CONFIG_KEY, parseEmergencyPanicConfig, DEFAULT_EMERGENCY_PANIC_CONFIG } from '../../../utils/security/emergencyPurge';
 import { type FeatureFlags, sanitizeFeatureFlags, DEFAULT_FEATURE_FLAGS, resolveFeatureFlags, useFeatureFlagsStore, wereFeatureFlagsStored } from '../../../config/featureFlags';
 import { type CodeType, DEFAULT_CODE_TYPE, CODE_TYPE_CONFIGS } from '../../../config/labelCodeTypes';
-import { setAppTimeFormat, DEFAULT_BILL_SETTINGS } from '../../../utils/print/receiptGenerator';
+import { setAppTimeFormat } from '../../../utils/print/receiptGenerator';
 import { DEFAULT_BILLING_UI_CONFIG, DEFAULT_HEADER_BUTTON_CONFIG, useBillingUIStore } from '../../../store/billingUIStore';
 import { DEFAULT_SHOP_CLOSING_CONFIG, DEFAULT_CHECKLIST } from '../../../utils/time/shopClosingHelper';
 import { whatsappApi } from '../../../data/whatsapp';
@@ -63,6 +64,7 @@ export function useSettingsLoader(ctx: UseSettingsLoaderContext) {
     defaultOpeningBalance: overrides.defaultOpeningBalance !== undefined ? overrides.defaultOpeningBalance : defaultOpeningBalance,
     receiptFont: overrides.receiptFont !== undefined ? overrides.receiptFont : receiptFont,
     printFormat: overrides.printFormat !== undefined ? overrides.printFormat : printFormat,
+    dotMatrixConfig: overrides.dotMatrixConfig !== undefined ? overrides.dotMatrixConfig : ctx.form.dotMatrixConfig,
     a5Orientation: overrides.a5Orientation !== undefined ? overrides.a5Orientation : a5Orientation,
     printWidth: overrides.printWidth !== undefined ? overrides.printWidth : printWidth,
     thermalStyle: overrides.thermalStyle !== undefined ? overrides.thermalStyle : thermalStyle,
@@ -365,44 +367,13 @@ export function useSettingsLoader(ctx: UseSettingsLoaderContext) {
         setAppTimeFormat('12h');
       }
 
-      let finalPrintFmt: 'thermal' | 'a4' | 'half-a4' = 'thermal';
-      let finalPrintWidth = 80;
-      let finalThermalStyle: SettingsFormState['thermalStyle'] = 'boxed';
-      let finalA4Style: SettingsFormState['a4Style'] = 'standard';
-      let finalA5Orientation: 'horizontal' | 'vertical' = 'horizontal';
-      let finalShowOffers = true;
-      let finalShowPriceOverrideMrp = true;
-      let finalOpenCashDrawer = false;
-      let finalReceiptFont = 'courier';
-      let finalBillSettings = { ...DEFAULT_BILL_SETTINGS };
-      let finalScrapBillSettings = { ...DEFAULT_BILL_SETTINGS };
-
+      const {
+        finalPrintFmt, finalDotMatrix, finalPrintWidth, finalThermalStyle, finalA4Style,
+        finalA5Orientation, finalShowOffers, finalShowPriceOverrideMrp, finalOpenCashDrawer,
+        finalReceiptFont, finalBillSettings, finalScrapBillSettings, resolvedReceiptWidthCm,
+      } = parseLoadedPrintFormat(printFmt, allSettings['quotation_gst_enabled'], finalReceipt.receiptWidthCm);
+      finalReceipt.receiptWidthCm = resolvedReceiptWidthCm;
       if (printFmt && typeof printFmt === 'object') {
-        if (printFmt.format === 'a4' || printFmt.format === 'half-a4' || printFmt.format === 'thermal') {
-          finalPrintFmt = printFmt.format;
-        }
-        if (printFmt.a5Orientation === 'vertical' || printFmt.a5Orientation === 'horizontal') {
-          finalA5Orientation = printFmt.a5Orientation;
-        }
-        finalPrintWidth = Number(printFmt.width) || Math.round((Number(finalReceipt.receiptWidthCm) || 8.0) * 10);
-        if (printFmt.thermalStyle) {
-          finalThermalStyle = printFmt.thermalStyle;
-        } else if (printFmt.format === 'thermal' && printFmt.style) {
-          finalThermalStyle = printFmt.style as typeof finalThermalStyle;
-        }
-        if (printFmt.a4Style) {
-          finalA4Style = printFmt.a4Style;
-        } else if (printFmt.format === 'a4' && printFmt.style) {
-          finalA4Style = printFmt.style as typeof finalA4Style;
-        }
-        finalReceipt.receiptWidthCm = finalPrintWidth / 10;
-        if (printFmt.showProductOffers !== undefined) finalShowOffers = Boolean(printFmt.showProductOffers);
-        if (printFmt.showPriceOverrideMrp !== undefined) finalShowPriceOverrideMrp = Boolean(printFmt.showPriceOverrideMrp);
-        if (printFmt.openCashDrawerOnPending !== undefined) finalOpenCashDrawer = Boolean(printFmt.openCashDrawerOnPending);
-        if (printFmt.receiptFont) finalReceiptFont = printFmt.receiptFont;
-        if (printFmt.billSettings) finalBillSettings = { ...DEFAULT_BILL_SETTINGS, ...printFmt.billSettings };
-        if (allSettings['quotation_gst_enabled'] !== undefined) { const qg = allSettings['quotation_gst_enabled']; finalBillSettings.quotationGstEnabled = qg !== 'false' && qg !== false; }
-        if (printFmt.scrapBillSettings) finalScrapBillSettings = { ...DEFAULT_BILL_SETTINGS, ...printFmt.scrapBillSettings };
       
       // Load showFullyPaidCashInLedger setting
       const fullyPaidCashSetting = allSettings['show_fully_paid_cash_in_ledger'];
@@ -585,6 +556,7 @@ export function useSettingsLoader(ctx: UseSettingsLoaderContext) {
       setInventoryDefaultView(finalInvdv);
       setTimeFormat(finalTimeFmt);
       setPrintFormat(finalPrintFmt);
+      ctx.form.setDotMatrixConfig(finalDotMatrix);
       setPrintWidth(finalPrintWidth);
       setThermalStyle(finalThermalStyle);
       setA4Style(finalA4Style);
@@ -690,6 +662,7 @@ export function useSettingsLoader(ctx: UseSettingsLoaderContext) {
         defaultOpeningBalance: finalDefaultBal,
         receiptFont: finalReceiptFont,
         printFormat: finalPrintFmt,
+        dotMatrixConfig: finalDotMatrix,
         a5Orientation: finalA5Orientation,
         printWidth: finalPrintWidth,
         thermalStyle: finalThermalStyle,

@@ -6,6 +6,8 @@ import * as printerSql from '../db/statements/printer.js';
 import { buildReceiptHtml } from './receiptHtml.js';
 import { getSharedA4Html, setSharedA4Html, clearSharedA4Html } from '../whatsapp/sharedPrintHtml.js';
 import { ESC_INIT, ESC_BOLD_ON, ESC_BOLD_OFF, ESC_DENSITY, ESC_CUT, ESC_FEED_4, ESC_DRAWER_KICK, ESC_POS_HEADER, sanitizeForEscPos, sendToNetworkPrinter } from './escPos.js';
+import { buildEscPDocument, type EscPOptions } from './escP.js';
+import { sendRawToPrinter } from './rawSpooler.js';
 import type { BulkPrintItem } from './printingTypes.js';
 import { getPrinterConfig, getPrintFormatConfig, getLabelCodeType } from './printerConfig.js';
 import { acquireReceiptWindow, releaseReceiptWindow, warmReceiptWindow, closeReusableReceiptWindow } from './receiptWindowPool.js';
@@ -217,6 +219,30 @@ export function initPrinter() {
     } catch (error) {
       console.error('[Hardware] Print Error:', error);
       return { success: false, error: (error as Error).message || 'Print failed' };
+    }
+  });
+
+  ipcMain.handle('hardware:printDotMatrix', async (_event, { tenant_id, pages, options }: { tenant_id: string; pages: string[]; options?: EscPOptions }) => {
+    console.log(`[Hardware] Received Dot Matrix Print Request for tenant: ${tenant_id} (${pages?.length || 0} page(s))`);
+    const config = getPrinterConfig(tenant_id, 'receipt');
+    try {
+      const escPBuffer = buildEscPDocument(Array.isArray(pages) ? pages : [], options);
+      if (config.type === 'network') {
+        if (!config.ip) throw new Error('Network printer IP not configured');
+        await sendToNetworkPrinter(config.ip, config.port || 9100, escPBuffer);
+        return { success: true };
+      }
+
+      const reqName = (config.type === 'usb' && config.deviceName) ? config.deviceName : 'default';
+      const targetWin = BrowserWindow.getAllWindows()[0];
+      const resolved = targetWin && !targetWin.isDestroyed()
+        ? await resolvePrinterDeviceName(targetWin, reqName)
+        : { deviceName: reqName === 'default' ? undefined : reqName, actualNameUsed: reqName };
+      await sendRawToPrinter(resolved.deviceName, escPBuffer);
+      return { success: true };
+    } catch (error) {
+      console.error('[Hardware] Dot Matrix Print Error:', error);
+      return { success: false, error: (error as Error).message || 'Dot matrix print failed' };
     }
   });
 
