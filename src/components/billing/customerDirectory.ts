@@ -130,14 +130,16 @@ export function filterCustomerSuggestions(
 
     const cNormName = c.name.trim().replace(/\s+/g, ' ').toLowerCase();
     const cPhone = (c.phone || '').trim();
-    const key = isStaff ? `staff|${c.staff_id || c.name}` : `${cNormName}|${cPhone}`;
-    if (seen.has(key)) continue;
+    const namePhoneKey = `${cNormName}|${cPhone}`;
+    const key = isStaff ? `staff|${c.staff_id || c.name}` : namePhoneKey;
+    if (seen.has(key) || (isStaff && seen.has(namePhoneKey))) continue;
 
     const matchesName = qName ? cNormName.includes(qName) : false;
     const matchesPhone = qPhone ? cPhone.includes(qPhone) : false;
 
     if (matchesName || matchesPhone) {
       seen.add(key);
+      if (isStaff) seen.add(namePhoneKey);
       const pMatch = isStaff ? null : (partyMap.get(key) || partyMap.get(cNormName) || (cPhone ? partyMap.get(cPhone) : null));
       const mergedBal = c.balance ?? (pMatch ? pMatch.balance : undefined);
       // `c.name` is checked above, so every entry is a CustomerSuggestion.
@@ -157,7 +159,7 @@ export function filterCustomerSuggestions(
  * and spaces. Adds the customer id and loyalty points of the matching customer. `null` when nothing matches.
  */
 export function findMatchingParty(
-  lists: Pick<DirectoryLists, 'parties' | 'customers' | 'searchResults' | 'staffEnabled'>,
+  lists: Pick<DirectoryLists, 'parties' | 'customers' | 'searchResults' | 'staffEnabled'> & { staff?: DirectoryRow[] },
   name?: string,
   phone?: string,
 ): MatchedParty | null {
@@ -165,6 +167,28 @@ export function findMatchingParty(
   const cleanPhone = (phone || '').trim();
   if (!cleanName && !cleanPhone) return null;
   const isStaffEnabled = lists.staffEnabled;
+
+  if (isStaffEnabled && lists.staff && lists.staff.length > 0) {
+    const staffMatch = lists.staff.find((s) => {
+      if (!s) return false;
+      const sName = String(s.name || '').trim().toLowerCase();
+      const sPhone = String(s.phone || '').trim();
+      if (cleanPhone && sPhone && sPhone !== cleanPhone) return false;
+      const matchPhone = Boolean(cleanPhone && sPhone && sPhone === cleanPhone);
+      const matchName = Boolean(cleanName && sName && sName === cleanName && (!cleanPhone || !sPhone));
+      return matchPhone || matchName;
+    });
+    if (staffMatch) {
+      return {
+        ...staffMatch,
+        party_type: 'STAFF',
+        is_staff: true,
+        // Staff ledger balance is positive when shop owes staff; checkout expects positive = staff owes shop.
+        balance: -(Number(staffMatch.current_balance) || 0),
+        customer_id: staffMatch.staff_id,
+      };
+    }
+  }
   const combinedList = [
     ...(lists.parties || []).filter((p) => p && isAllowedInBilling(p.party_type, isStaffEnabled)),
     ...(lists.customers || []).filter((c) => isAllowedInBilling(c?.party_type, isStaffEnabled)),

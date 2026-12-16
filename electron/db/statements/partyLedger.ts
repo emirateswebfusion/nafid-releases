@@ -119,7 +119,17 @@ export const updatePartyLedgerRunningBalanceAlt = (db: Db) => db.prepare(`UPDATE
 
 export const findStaffTransactionsByReferenceNumberAndType = (db: Db) => db.prepare(`
         SELECT transaction_id, staff_id FROM staff_transactions
-        WHERE reference_number = ? AND type = 'STAFF_PURCHASE'
+        WHERE tenant_id = ? AND reference_number = ? AND type = 'STAFF_PURCHASE'
+      `);
+
+export const findStaffReturnTransactionsByReferenceNumber = (db: Db) => db.prepare(`
+        SELECT transaction_id, staff_id FROM staff_transactions
+        WHERE tenant_id = ? AND (reference_number = ? OR reference_number LIKE ?) AND type = 'ADJUSTMENT'
+      `);
+
+export const findOneStaffReturnTransactionByReferenceNumber = (db: Db) => db.prepare(`
+        SELECT transaction_id, staff_id FROM staff_transactions
+        WHERE tenant_id = ? AND reference_number = ? AND type = 'ADJUSTMENT' LIMIT 1
       `);
 
 export const deleteStaffLedgerByTransactionId = (db: Db) => db.prepare(`DELETE FROM staff_ledger WHERE transaction_id = ?`);
@@ -133,8 +143,8 @@ export const findStaffByStaffId = (db: Db) => db.prepare(`SELECT staff_id, name,
 export const findOneStaffByPhone = (db: Db) => db.prepare(`SELECT staff_id, name, phone, staff_code FROM staff WHERE is_deleted = 0 AND (phone = ? OR REPLACE(phone, ' ', '') LIKE ?) LIMIT 1`);
 
 export const findOneStaffTransactionByReferenceNumberAndType = (db: Db) => db.prepare(`
-          SELECT transaction_id FROM staff_transactions 
-          WHERE reference_number = ? AND type = 'STAFF_PURCHASE' LIMIT 1
+          SELECT transaction_id, staff_id FROM staff_transactions 
+          WHERE tenant_id = ? AND reference_number = ? AND type = 'STAFF_PURCHASE' LIMIT 1
         `);
 
 export const updateStaffTransactionByTransactionId = (db: Db) => db.prepare(`
@@ -165,9 +175,31 @@ export const insertStaffLedger = (db: Db) => db.prepare(`
             ) VALUES (?, ?, ?, ?, ?, ?, 0, ?, 0, 'STAFF_PURCHASE', ?, 'PENDING', ?)
           `);
 
+export const updateStaffReturnLedgerByTransactionId = (db: Db) => db.prepare(`
+            UPDATE staff_ledger
+            SET staff_id = ?, debit_amount = ?, credit_amount = ?, description = ?, transaction_date = ?, sync_status = 'PENDING'
+            WHERE transaction_id = ?
+          `);
+
+export const insertStaffReturnTransaction = (db: Db) => db.prepare(`
+            INSERT INTO staff_transactions (
+              transaction_id, tenant_id, staff_id, type, amount, payment_method,
+              reference_number, notes, created_by, created_by_name, transaction_date,
+              sync_status, created_at, updated_at
+            ) VALUES (?, ?, ?, 'ADJUSTMENT', ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?, ?)
+          `);
+
+export const insertStaffReturnLedger = (db: Db) => db.prepare(`
+            INSERT INTO staff_ledger (
+              ledger_id, tenant_id, staff_id, transaction_id, transaction_date,
+              description, debit_amount, credit_amount, running_balance,
+              reference_type, created_by, sync_status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 'STAFF_RETURN', ?, 'PENDING', ?)
+          `);
+
 export const findStaffTransactionsByReferenceNumberAndTypeStaffPurchase = (db: Db) => db.prepare(`
-          SELECT transaction_id FROM staff_transactions 
-          WHERE reference_number = ? AND type = 'STAFF_PURCHASE'
+          SELECT transaction_id, staff_id FROM staff_transactions 
+          WHERE tenant_id = ? AND reference_number = ? AND type = 'STAFF_PURCHASE'
         `);
 
 export const findSettingsByKey = (db: Db) => db.prepare(`SELECT value FROM settings WHERE tenant_id = ? AND key = ?`);

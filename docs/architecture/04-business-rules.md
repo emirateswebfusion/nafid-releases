@@ -114,6 +114,13 @@ See [data access](03-data-access.md#saved-invoice-line-order). Tests: `invoiceIt
   UPI, CARD, BANK_TRANSFER, CHEQUE) also posts the refund as a credit (`<return>-REFUND`), so the balance does not
   change; a return credit used on a bill posts a credit (`<return>-ADJ-<bill>`), released when that bill is deleted
   and used again when it is restored.
+- Staff credit & returns (`resolveStaffForDocument`, `staffService.ts`): when a bill or return resolves to a staff
+  member (`is_staff` / `staff_id`, or matching `staff` record when `staff_credit_billing` is enabled), its ledger rows
+  go exclusively to `staff_ledger` (any `party_ledger` rows for that bill or return are retired). `staff_ledger` uses
+  positive = payable to staff and negative = staff owes shop; `current_balance` queries order by
+  `transaction_date DESC, created_at DESC, ledger_id DESC` to match `recalcStaffLedgerBalances`. Billing checkout
+  (`findMatchingParty`) resolves staff balances from `allStaffList` (negated to receivable convention) and reloads
+  `allStaffList` on `checkout:completed`.
 - Per-bill outstanding (`customerCreditService.computeCustomerCreditStatusSync`): a bill owes its credit portion less
   later payments referencing it and less checkout rows beyond what the bill shows as paid; other payments, return
   credits and overpayments go to the oldest open bills. The per-bill outstanding adds up to the balance. Customer invoice details show this computed `outstanding_amount` (including zero), not the original checkout balance snapshot.

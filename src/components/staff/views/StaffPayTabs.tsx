@@ -57,7 +57,11 @@ export function StaffPaymentsTab({ selectedStaff, sm }: StaffPayTabProps) {
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[13px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">−{formatCurrency(l.credit_amount)}</p>
+                {(Number(l.debit_amount) || 0) > 0 && (Number(l.credit_amount) || 0) === 0 ? (
+                  <p className="text-[13px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">+{formatCurrency(l.debit_amount)}</p>
+                ) : (
+                  <p className="text-[13px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">−{formatCurrency(l.credit_amount)}</p>
+                )}
                 <p className="text-[11.5px] tabular-nums text-muted-foreground mt-0.5">Bal {formatCurrency(l.running_balance)}</p>
               </div>
             </div>
