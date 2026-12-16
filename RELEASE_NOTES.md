@@ -1,3 +1,11 @@
+# Nafid POS v2.2.110
+
+## What's New
+
+- **Dot Matrix 12 CPI & 120-Column Tractor Paper Layout**: Switched 80-column tractor-feed dot matrix printing to `12cpi` pitch and updated condensed mode to 120 columns (`dotMatrixConfig.ts`, `dotMatrixFormatter.ts`, and Printing Settings) so bills and wide HSN/GST columns fit cleanly without clipping past the right margin (PR #154).
+
+**Download:** [Nafid-Setup-2.2.110.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.110/Nafid-Setup-2.2.110.exe)
+
 # Nafid POS v2.2.109
 
 ## What's New
