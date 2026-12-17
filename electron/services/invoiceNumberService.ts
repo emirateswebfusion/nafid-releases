@@ -32,6 +32,25 @@ export function getOrInitTerminalCode(db: ServiceDb): string {
   return code;
 }
 
+function resolveTripleSeriesPrefixFallback(db: ServiceDb, tenantId: string, configKey: string): string | null {
+  if (configKey !== 'gst_b2b_invoice_counter_config' && configKey !== 'gst_b2c_invoice_counter_config') return null;
+  try {
+    const tripleSeriesRow = (
+      (tenantId && tenantId !== 'global' ? invoiceNumberSql.findSettingsByKey(db).get(tenantId, 'three_invoice_series') : undefined)
+      || invoiceNumberSql.findSettingsByKey(db).get('global', 'three_invoice_series')
+      || invoiceNumberSql.findOneSettingByKey(db).get('three_invoice_series')
+    ) as SettingRow | undefined;
+    const tripleSeries = tripleSeriesRow ? JSON.parse(tripleSeriesRow.value) : null;
+    if (tripleSeries?.enabled) {
+      const code = configKey === 'gst_b2b_invoice_counter_config' ? tripleSeries.b2bPrefix : tripleSeries.b2cPrefix;
+      if (code && /[A-Z0-9]/i.test(String(code))) {
+        return String(code).endsWith('-') ? String(code) : `${code}-`;
+      }
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
 export async function requestServerInvoiceNumber(
   db: ServiceDb,
   tenantId: string,
@@ -46,6 +65,7 @@ export async function requestServerInvoiceNumber(
     let prefix = configKey === 'gst_invoice_counter_config'
       ? (isVatCountry(getStoreCountrySetting(db, tenantId)) ? 'VAT-' : 'GST-')
       : `${terminalCode}-`;
+    let hasLocalPrefix = false;
     if (configKey !== 'invoice_counter_config') {
       const prefixRow: SettingRow = invoiceNumberSql.findSettingsByKey(db).get('global', configKey) as SettingRow;
       if (prefixRow) {
@@ -53,23 +73,16 @@ export async function requestServerInvoiceNumber(
           const parsed = JSON.parse(prefixRow.value);
           if (parsed?.prefix && /[A-Z0-9]/i.test(parsed.prefix)) {
             prefix = String(parsed.prefix).endsWith('-') ? String(parsed.prefix) : `${parsed.prefix}-`;
+            hasLocalPrefix = true;
           }
         } catch { /* ignore */ }
       }
     }
 
     prefix = profileInvoicePrefix(getStoreCountrySetting(db, tenantId), configKey, prefix);
-    if (series === 'gst_b2b' || series === 'gst_b2c') {
-      const tripleSeriesRow = (
-        (tenantId && tenantId !== 'global' ? invoiceNumberSql.findSettingsByKey(db).get(tenantId, 'three_invoice_series') : undefined)
-        || invoiceNumberSql.findSettingsByKey(db).get('global', 'three_invoice_series')
-        || invoiceNumberSql.findOneSettingByKey(db).get('three_invoice_series')
-      ) as SettingRow | undefined;
-      const tripleSeries = tripleSeriesRow ? JSON.parse(tripleSeriesRow.value) : null;
-      if (tripleSeries && tripleSeries.enabled) {
-        const code = series === 'gst_b2b' ? tripleSeries.b2bPrefix : tripleSeries.b2cPrefix;
-        if (code) prefix = `${code}-`;
-      }
+    if (!hasLocalPrefix && (series === 'gst_b2b' || series === 'gst_b2c')) {
+      const fallback = resolveTripleSeriesPrefixFallback(db, tenantId, configKey);
+      if (fallback) prefix = fallback;
     }
 
     const config = readAuthPayload();
@@ -125,7 +138,7 @@ export function getGuaranteedNextInvoiceNumber(
   tenantId: string,
   configKey: string = 'invoice_counter_config',
   overrideDefaultPrefix?: string,
-  offlineTerminalScope: boolean = false
+  _offlineTerminalScope: boolean = false
 ): { invoiceNumber: string; counter: number; prefix: string } {
   const terminalCode = getOrInitTerminalCode(db);
   const fallbackPrefix = (
@@ -140,6 +153,7 @@ export function getGuaranteedNextInvoiceNumber(
   let counter = 1;
   let prefix = defaultPrefix;
 
+  let hasLocalPrefix = false;
   if (row) {
     try {
       const parsed = JSON.parse(row.value);
@@ -148,36 +162,19 @@ export function getGuaranteedNextInvoiceNumber(
         prefix = defaultPrefix;
       } else if (parsed.prefix && /[A-Z0-9]/i.test(parsed.prefix)) {
         prefix = parsed.prefix.endsWith('-') ? parsed.prefix : `${parsed.prefix}-`;
+        hasLocalPrefix = true;
       }
     } catch {
       counter = 1;
     }
   }
+  if (!hasLocalPrefix && !overrideDefaultPrefix) {
+    const fallback = resolveTripleSeriesPrefixFallback(db, tenantId, configKey);
+    if (fallback) prefix = fallback;
+  }
 
   prefix = profileInvoicePrefix(getStoreCountrySetting(db, tenantId), configKey, prefix);
   const checkStmt = invoiceNumberSql.findOneInvoiceByInvoiceNumber(db);
-
-  // Offline fallback for shared-prefix tax series (GST-/VAT-/B2B-/B2C-): tag with terminalCode
-  // and store in a separate offline counter key so online shared-prefix config is preserved.
-  if (offlineTerminalScope && configKey !== 'invoice_counter_config') {
-    const offlinePrefix = prefix.toUpperCase().includes(terminalCode) ? prefix : `${prefix}${terminalCode}-`;
-    const offlineKey = `offline_${configKey}`;
-    const offlineRow: SettingRow = invoiceNumberSql.findSettingsByKey(db).get('global', offlineKey) as SettingRow;
-    let offlineCounter = 1;
-    if (offlineRow) {
-      try {
-        const parsed = JSON.parse(offlineRow.value);
-        if (typeof parsed.counter === 'number' && parsed.counter > 0) offlineCounter = parsed.counter;
-      } catch { /* ignore */ }
-    }
-    let candidate = `${offlinePrefix}${String(offlineCounter).padStart(3, '0')}`;
-    while (checkStmt.get(tenantId || 'global', candidate)) {
-      offlineCounter++;
-      candidate = `${offlinePrefix}${String(offlineCounter).padStart(3, '0')}`;
-    }
-    invoiceNumberSql.upsertSetting3(db).run(offlineKey, JSON.stringify({ prefix: offlinePrefix, counter: offlineCounter + 1 }));
-    return { invoiceNumber: candidate, counter: offlineCounter, prefix: offlinePrefix };
-  }
 
   let candidate = `${prefix}${String(counter).padStart(3, '0')}`;
 
@@ -211,6 +208,7 @@ export function peekGuaranteedNextInvoiceNumber(
   let counter = 1;
   let prefix = defaultPrefix;
 
+  let hasLocalPeekPrefix = false;
   if (row) {
     try {
       const parsed = JSON.parse(row.value);
@@ -219,10 +217,15 @@ export function peekGuaranteedNextInvoiceNumber(
         prefix = defaultPrefix;
       } else if (parsed.prefix && /[A-Z0-9]/i.test(parsed.prefix)) {
         prefix = parsed.prefix.endsWith('-') ? parsed.prefix : `${parsed.prefix}-`;
+        hasLocalPeekPrefix = true;
       }
     } catch {
       counter = 1;
     }
+  }
+  if (!hasLocalPeekPrefix && !overrideDefaultPrefix) {
+    const fallback = resolveTripleSeriesPrefixFallback(db, tenantId, configKey);
+    if (fallback) prefix = fallback;
   }
 
   prefix = profileInvoicePrefix(getStoreCountrySetting(db, tenantId), configKey, prefix);
