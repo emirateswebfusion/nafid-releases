@@ -460,6 +460,16 @@ export function useSettingsLoader(ctx: UseSettingsLoaderContext) {
           finalB2cStart = dualSeries.gstStartNumber || 1;
         }
       }
+      const b2bLocal = allSettings['gst_b2b_invoice_counter_config'];
+      if (b2bLocal && typeof b2bLocal === 'object') {
+        if (b2bLocal.prefix) finalB2bPrefix = String(b2bLocal.prefix).replace(/-$/, '');
+        if (b2bLocal.counter) finalB2bStart = b2bLocal.counter;
+      }
+      const b2cLocal = allSettings['gst_b2c_invoice_counter_config'];
+      if (b2cLocal && typeof b2cLocal === 'object') {
+        if (b2cLocal.prefix) finalB2cPrefix = String(b2cLocal.prefix).replace(/-$/, '');
+        if (b2cLocal.counter) finalB2cStart = b2cLocal.counter;
+      }
 
       const autoSendVal = allSettings['auto_whatsapp_send'];
       if (autoSendVal !== undefined && autoSendVal !== null) {

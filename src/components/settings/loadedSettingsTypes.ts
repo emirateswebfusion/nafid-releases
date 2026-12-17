@@ -23,6 +23,8 @@ export type LoadedSettings = Partial<Omit<KnownSettings, 'print_format' | 'netwo
   print_format?: PrintFormatSettings & { thermalStyle?: SettingsFormState['thermalStyle']; a4Style?: SettingsFormState['a4Style']; a5Orientation?: SettingsFormState['a5Orientation'] };
   network_sync_config?: Omit<KnownSettings['network_sync_config'], 'syncFrequency'> & { syncFrequency?: SettingsFormState['syncFrequency'] };
   invoice_counter_config?: Counter;
+  gst_b2b_invoice_counter_config?: Counter;
+  gst_b2c_invoice_counter_config?: Counter;
   return_counter?: Counter;
   scrap_invoice_counter?: Counter;
   quotation_counter?: Counter;

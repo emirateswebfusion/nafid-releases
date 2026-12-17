@@ -20,19 +20,30 @@ describe('offline shared-series invoice fallback & rejection surfacing', () => {
 
   afterEach(() => sql.close());
 
-  it('uses a terminal-scoped offline prefix without mutating the online shared GST config', () => {
+  it('continues consecutive numbering offline and advances the counter for online catch-up', () => {
     const first = getGuaranteedNextInvoiceNumber(db, 'tenant-1', 'gst_invoice_counter_config', undefined, true);
-    expect(first).toEqual({ invoiceNumber: 'GST-T2AB-001', counter: 1, prefix: 'GST-T2AB-' });
+    expect(first).toEqual({ invoiceNumber: 'GST-015', counter: 15, prefix: 'GST-' });
 
     const second = getGuaranteedNextInvoiceNumber(db, 'tenant-1', 'gst_invoice_counter_config', undefined, true);
-    expect(second).toEqual({ invoiceNumber: 'GST-T2AB-002', counter: 2, prefix: 'GST-T2AB-' });
+    expect(second).toEqual({ invoiceNumber: 'GST-016', counter: 16, prefix: 'GST-' });
 
     const b2b = getGuaranteedNextInvoiceNumber(db, 'tenant-1', 'gst_b2b_invoice_counter_config', undefined, true);
-    expect(b2b).toEqual({ invoiceNumber: 'B2B-T2AB-001', counter: 1, prefix: 'B2B-T2AB-' });
+    expect(b2b).toEqual({ invoiceNumber: 'B2B-001', counter: 1, prefix: 'B2B-' });
 
-    // Online shared config remains untouched
+    // Local counter advances so the next online bill passes start=17
     const onlineRow = sql.prepare("SELECT value FROM settings WHERE tenant_id = 'global' AND key = 'gst_invoice_counter_config'").get() as { value: string };
-    expect(JSON.parse(onlineRow.value)).toEqual({ prefix: 'GST-', counter: 15 });
+    expect(JSON.parse(onlineRow.value)).toEqual({ prefix: 'GST-', counter: 17 });
+  });
+
+  it('prefers local per-terminal B2C prefix over shop-wide three_invoice_series fallback', () => {
+    sql.prepare("INSERT INTO settings (tenant_id, key, value, sync_status) VALUES ('tenant-1', 'three_invoice_series', ?, 'SYNCED')").run(
+      JSON.stringify({ enabled: true, b2bPrefix: 'B2B', b2cPrefix: 'B2C' })
+    );
+    sql.prepare("INSERT INTO settings (tenant_id, key, value, sync_status) VALUES ('global', 'gst_b2c_invoice_counter_config', ?, 'LOCAL')").run(
+      JSON.stringify({ prefix: 'B2C2-', counter: 5 })
+    );
+    const next = getGuaranteedNextInvoiceNumber(db, 'tenant-1', 'gst_b2c_invoice_counter_config');
+    expect(next).toEqual({ invoiceNumber: 'B2C2-005', counter: 5, prefix: 'B2C2-' });
   });
 
   it('flags duplicate-number sync rejection notices with syncNeedsAttention', () => {

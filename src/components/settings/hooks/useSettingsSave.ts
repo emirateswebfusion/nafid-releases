@@ -9,6 +9,7 @@ import { useAuthStore } from '../../../store/authStore';
 import { isAdminRole } from '../../../utils/security/permissions';
 import { sanitizeFeatureFlags, DEFAULT_FEATURE_FLAGS, useFeatureFlagsStore } from '../../../config/featureFlags';
 import { getSetting, setSetting } from '../../../data/settings';
+import { claimInvoicePrefixes } from '../../../data/cloud/settingsCloud';
 import { STAFF_DATA_MASKING_KEY } from '../../../utils/security/staffDataMasking';
 import { EMERGENCY_PANIC_CONFIG_KEY } from '../../../utils/security/emergencyPurge';
 import { whatsappApi } from '../../../data/whatsapp';
@@ -94,6 +95,14 @@ export function useSettingsSave(ctx: UseSettingsSaveContext) {
       const finalB2cCounter = Number(b2cStartNumber) || 1;
 
       const cleanCode = String(terminalCode || 'POS1').trim().replace(/^["']|["']$/g, '').replace(/[^A-Z0-9]/gi, '').toUpperCase() || 'POS1';
+      const resolvedB2bPrefix = (b2bPrefix || 'B2B').trim().replace(/-$/, '').toUpperCase() || 'B2B';
+      const resolvedB2cPrefix = (b2cPrefix || 'B2C').trim().replace(/-$/, '').toUpperCase() || 'B2C';
+      if (enableThreeInvoiceSeries) {
+        await claimInvoicePrefixes({
+          terminal_code: cleanCode,
+          prefixes: { gst_b2b: resolvedB2bPrefix, gst_b2c: resolvedB2cPrefix },
+        });
+      }
 
       // Use user-provided prefix if it has content; fall back to auto-generated default.
       // Previously, prefixes containing keywords like 'RTN', 'SCR', 'QTN' were incorrectly
@@ -169,10 +178,10 @@ export function useSettingsSave(ctx: UseSettingsSaveContext) {
         ...(tenantId && tenantId !== 'global' ? [
           { promise: setSetting({ tenant_id: tenantId, key: 'purchase_bill_counter', value: { prefix: `${computedPurchaseBillPrefix}-`, counter: finalPurchaseBillCounter } }), name: 'purchase_bill_counter_tenant' },
         ] : []),
-        { promise: setSetting({ tenant_id: 'global', key: 'three_invoice_series', value: { enabled: enableThreeInvoiceSeries, b2bPrefix: enableThreeInvoiceSeries ? b2bPrefix : '', b2bStartNumber: enableThreeInvoiceSeries ? finalB2bCounter : 1, b2cPrefix: enableThreeInvoiceSeries ? b2cPrefix : '', b2cStartNumber: enableThreeInvoiceSeries ? finalB2cCounter : 1 } }), name: 'three_invoice_series' },
+        { promise: setSetting({ tenant_id: 'global', key: 'three_invoice_series', value: { enabled: enableThreeInvoiceSeries, b2bPrefix: enableThreeInvoiceSeries ? resolvedB2bPrefix : '', b2bStartNumber: enableThreeInvoiceSeries ? finalB2bCounter : 1, b2cPrefix: enableThreeInvoiceSeries ? resolvedB2cPrefix : '', b2cStartNumber: enableThreeInvoiceSeries ? finalB2cCounter : 1 } }), name: 'three_invoice_series' },
         ...(enableThreeInvoiceSeries ? [
-          { promise: setSetting({ tenant_id: 'global', key: 'gst_b2b_invoice_counter_config', value: { prefix: `${b2bPrefix}-`, counter: finalB2bCounter } }), name: 'gst_b2b_invoice' },
-          { promise: setSetting({ tenant_id: 'global', key: 'gst_b2c_invoice_counter_config', value: { prefix: `${b2cPrefix}-`, counter: finalB2cCounter } }), name: 'gst_b2c_invoice' },
+          { promise: setSetting({ tenant_id: 'global', key: 'gst_b2b_invoice_counter_config', value: { prefix: `${resolvedB2bPrefix}-`, counter: finalB2bCounter } }), name: 'gst_b2b_invoice' },
+          { promise: setSetting({ tenant_id: 'global', key: 'gst_b2c_invoice_counter_config', value: { prefix: `${resolvedB2cPrefix}-`, counter: finalB2cCounter } }), name: 'gst_b2c_invoice' },
         ] : []),
         { promise: setSetting({ tenant_id: tenantId || 'global', key: 'stock_report_default_view', value: stockReportDefaultView }), name: 'stock_report_default_view' },
         { promise: setSetting({ tenant_id: tenantId || 'global', key: 'inventory_default_view', value: inventoryDefaultView }), name: 'inventory_default_view' },
