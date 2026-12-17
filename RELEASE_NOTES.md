@@ -1,3 +1,11 @@
+# Nafid POS v2.2.112
+
+## What's New
+
+- **Per-Terminal B2B/B2C Prefixes & Consecutive Offline Numbering**: Added cloud prefix claiming (`claimInvoicePrefixes`) in Settings so each terminal reserves unique `gst_b2b` and `gst_b2c` prefixes within a shop, prioritized local `gst_b2b_invoice_counter_config` / `gst_b2c_invoice_counter_config` prefixes in `invoiceNumberService` and `useSettingsLoader`, and kept offline fallback numbering consecutive under the terminal's configured prefix (PR #156).
+
+**Download:** [Nafid-Setup-2.2.112.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.112/Nafid-Setup-2.2.112.exe)
+
 # Nafid POS v2.2.111
 
 ## What's New
