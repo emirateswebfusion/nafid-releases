@@ -1,3 +1,11 @@
+# Nafid POS v2.2.113
+
+## What's New
+
+- **Barcode Shop Name for Staff Sessions & Single-Line Fit**: Added `useBarcodeShopHeader` and `getShopNameStyle` (`src/components/print/useBarcodeShopHeader.ts`) across single and bulk barcode label views so shop names resolve reliably during staff PIN and offline sessions (`authGetOfflineSession`, `authGetTerminalConfig`, and `settingsGet`) and auto-scale to fit on a single line without wrapping (PR #157).
+
+**Download:** [Nafid-Setup-2.2.113.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.113/Nafid-Setup-2.2.113.exe)
+
 # Nafid POS v2.2.112
 
 ## What's New
