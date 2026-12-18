@@ -2,13 +2,11 @@ import { getCurrencyPrefix } from '../../utils/localization/storeProfile';
 import { useEffect, useState, type ReactNode } from 'react';
 import Barcode from 'react-barcode';
 import QRCode from 'qrcode';
-import { useAuthStore } from '../../store/authStore';
 import { DEFAULT_CODE_TYPE, type CodeType } from '../../config/labelCodeTypes';
-import { authApi } from '../../data/auth';
 import { hasBridge, isDesktopRuntime } from '../../data/client';
 import { printingApi } from '../../data/printing';
 import type { BulkPrintItem } from '../../data/printing';
-import { settingsApi } from '../../data/settings';
+import { getShopNameStyle, useBarcodeShopHeader } from './useBarcodeShopHeader';
 
 const PX_PER_MM = 96 / 25.4;
 
@@ -18,60 +16,13 @@ function code128Modules(value: string): number {
 }
 
 export function PrintBulkBarcodeView({ codeType = DEFAULT_CODE_TYPE }: { codeType?: CodeType }) {
-  const authShopName = useAuthStore((state: { shopName: string | null }) => state.shopName);
-  const [shopName, setShopName] = useState<string | null>(null);
-  const [shopNameReady, setShopNameReady] = useState(false);
-  const [showShopName, setShowShopName] = useState(true);
-  const [showShopNameReady, setShowShopNameReady] = useState(false);
+  const { shopName, shopNameReady, showShopName, showShopNameReady } = useBarcodeShopHeader();
   const [items, setItems] = useState<BulkPrintItem[]>([]);
   const [columns, setColumns] = useState(1);
   const [labelWidthPx, setLabelWidthPx] = useState(189);
   const [labelHeightPx, setLabelHeightPx] = useState(94);
   const [loaded, setLoaded] = useState(false);
   const [qrDataUrls, setQrDataUrls] = useState<Record<string, string>>({});
-
-  // Load shop name & label show shop name setting from persisted auth config & settings DB
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      let name = authShopName || null;
-      let tid = useAuthStore.getState().tenantId;
-      if (isDesktopRuntime() && hasBridge('authGetToken')) {
-        try {
-          const stored = await authApi.getToken();
-          if (stored) {
-            if (stored.shop_name) name = stored.shop_name;
-            if (stored.tenant_id) tid = stored.tenant_id;
-          }
-        } catch {
-          // fall back to store value
-        }
-      }
-      if (!cancelled) {
-        setShopName(name);
-        setShopNameReady(true);
-      }
-
-      if (isDesktopRuntime() && hasBridge('settingsGet')) {
-        try {
-          let v = await settingsApi.get({ tenant_id: tid || 'global', key: 'label_show_shop_name' });
-          if ((v === null || v === undefined) && tid && tid !== 'global') {
-            v = await settingsApi.get({ tenant_id: 'global', key: 'label_show_shop_name' });
-          }
-          if (v !== null && v !== undefined) {
-            setShowShopName(Boolean(v));
-          }
-        } catch {
-          // fallback keeps default
-        }
-      }
-      if (!cancelled) {
-        setShowShopNameReady(true);
-      }
-    };
-    load();
-    return () => { cancelled = true; };
-  }, [authShopName]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.split('?')[1]);
@@ -139,6 +90,7 @@ export function PrintBulkBarcodeView({ codeType = DEFAULT_CODE_TYPE }: { codeTyp
 
   const colCount = Math.max(1, columns || 1);
   const labelContentWidthPx = Math.max(60, Math.floor(labelWidthPx / colCount) - 16);
+  const shopNameWidthPx = Math.max(50, Math.floor(labelWidthPx / colCount) - 10);
 
   const pages: ReactNode[] = [];
 
@@ -164,7 +116,7 @@ export function PrintBulkBarcodeView({ codeType = DEFAULT_CODE_TYPE }: { codeTyp
           {hasLabel && item && (
             <>
               {showShopName && shopName && (
-                <div style={{ fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '9px', fontWeight: 800, lineHeight: 1.1, letterSpacing: '0.12em', color: '#000', textTransform: 'uppercase', overflowWrap: 'anywhere', wordBreak: 'break-word', maxWidth: '100%', width: '100%', textAlign: 'center', padding: '0 2px', boxSizing: 'border-box', marginBottom: '1px' }}>
+                <div style={getShopNameStyle(shopName, shopNameWidthPx)}>
                   {shopName}
                 </div>
               )}
