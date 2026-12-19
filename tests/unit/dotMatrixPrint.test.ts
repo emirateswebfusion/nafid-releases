@@ -76,7 +76,7 @@ describe('ESC/P driver & sanitizer', () => {
 });
 
 describe('Dot matrix bill formatter', () => {
-  it('formats an 80-col GST bill within 80 visible chars per line', () => {
+  it('formats an 80-col (12 CPI) GST bill within 88 visible chars per line', () => {
     const pages = generateDotMatrixPages(makeSampleReceipt(2), {
       paperPreset: '80col-half',
       condensed: false,
@@ -89,7 +89,7 @@ describe('Dot matrix bill formatter', () => {
     expect(pages[0]).toContain('GRAND TOTAL');
     for (const line of pages[0].split('\n')) {
       const visible = line.replace(/\[\[BOLD:(.*?)\]\]/g, '$1');
-      expect(visible.length).toBeLessThanOrEqual(80);
+      expect(visible.length).toBeLessThanOrEqual(88);
     }
   });
 

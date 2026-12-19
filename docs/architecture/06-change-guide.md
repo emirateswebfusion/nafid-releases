@@ -90,7 +90,7 @@ current source or a new installer; follow `release-validation.md` and verify the
 ### Dot Matrix (ESC/P Raw) printing
 
 When `print_format.format === 'dot-matrix'`, bills bypass Chromium HTML rasterization and route through `src/utils/print/dotMatrix/printDotMatrixBill.ts` → `printingApi.printDotMatrix` (`hardware:printDotMatrix` in `electron/hardware/printer.ts`):
-- `src/utils/print/dotMatrix/dotMatrixFormatter.ts` formats plain-text ASCII pages for `80col-half` (80 cols × 36 lines at 12 CPI), `80col-full` (80 cols × 66 lines at 12 CPI), `136col-wide` (136 cols × 66 lines at 10 CPI), `80col-*` with `condensed: true` (120 cols at 17.1 CPI for full HSN/GST columns), and `76mm-roll` (42-col impact roll via `generateReceiptText`), with automatic multi-page form pagination.
+- `src/utils/print/dotMatrix/dotMatrixFormatter.ts` formats plain-text ASCII pages for `80col-half` (88 cols × 36 lines at 12 CPI), `80col-full` (88 cols × 66 lines at 12 CPI), `136col-wide` (136 cols × 66 lines at 10 CPI), `80col-*` with `condensed: true` (120 cols at 17.1 CPI for full HSN/GST columns), and `76mm-roll` (42-col impact roll via `generateReceiptText`), with automatic multi-page form pagination.
 - `electron/hardware/escP.ts` (`buildEscPDocument`, `sanitizeForEscP`) encodes ESC/P commands (`ESC @`, `ESC x 0/1` Draft/NLQ, `ESC P`/`SI` 10 CPI/condensed, `ESC E`/`ESC F` bold, `ESC C n` page length, and `FF` `0x0C` or tear-off line feeds).
 - `electron/hardware/rawSpooler.ts` (`sendRawToPrinter`) writes the `RAW` buffer directly to the Windows print spooler via Win32 `winspool.Drv` (or `lp -o raw` on macOS/Linux); network printers send via `sendToNetworkPrinter`. Tests: `tests/unit/dotMatrixPrint.test.ts`.
 
