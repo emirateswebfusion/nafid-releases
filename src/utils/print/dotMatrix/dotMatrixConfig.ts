@@ -14,6 +14,8 @@ export interface DotMatrixConfig {
   formFeed: boolean;
   /** Extra blank lines after roll print when formFeed is false. */
   feedLinesAfter: number;
+  /** Placement of payment Mode line: 'top' (below document title) or 'bottom' (below Grand Total). */
+  modePosition: 'top' | 'bottom';
 }
 
 export const DEFAULT_DOT_MATRIX_CONFIG: DotMatrixConfig = {
@@ -23,6 +25,7 @@ export const DEFAULT_DOT_MATRIX_CONFIG: DotMatrixConfig = {
   linesPerPage: 36,
   formFeed: true,
   feedLinesAfter: 5,
+  modePosition: 'bottom',
 };
 
 export interface DotMatrixPresetMeta {
@@ -86,6 +89,7 @@ export function resolveDotMatrixConfig(raw?: Partial<DotMatrixConfig> | null): D
   const feedLinesAfter = Number.isFinite(rawFeedAfter) && rawFeedAfter >= 0
     ? Math.min(20, Math.round(rawFeedAfter))
     : 5;
+  const modePosition: 'top' | 'bottom' = raw?.modePosition === 'top' ? 'top' : 'bottom';
 
   return {
     paperPreset: presetId,
@@ -94,6 +98,7 @@ export function resolveDotMatrixConfig(raw?: Partial<DotMatrixConfig> | null): D
     linesPerPage,
     formFeed,
     feedLinesAfter,
+    modePosition,
   };
 }
 

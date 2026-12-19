@@ -202,6 +202,18 @@ export const PrintingSettingsTab: React.FC<PrintingSettingsTabProps> = ({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-border/40">
+                      <div className="p-3 rounded-xl border border-border/60 bg-background/60">
+                        <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">Mode: Line Position</label>
+                        <select
+                          value={dotMatrixConfig.modePosition || 'bottom'}
+                          onChange={(e) => setDotMatrixConfig({ ...dotMatrixConfig, modePosition: e.target.value === 'top' ? 'top' : 'bottom' })}
+                          className="w-full bg-background border border-border rounded-lg px-2.5 py-1 text-xs font-bold text-foreground cursor-pointer"
+                        >
+                          <option value="bottom">Bottom (below Grand Total)</option>
+                          <option value="top">Top (below heading)</option>
+                        </select>
+                      </div>
+
                       <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-border/60 bg-background/60 cursor-pointer">
                         <div>
                           <span className="text-xs font-bold text-foreground block">Fast Draft Mode</span>

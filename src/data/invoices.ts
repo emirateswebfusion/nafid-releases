@@ -7,6 +7,7 @@ export interface Invoice extends InvoicesRow {
   biller_name?: string | null;
   biller_staff_name?: string | null;
   sales_staff_name?: string | null;
+  sales_staff_phone?: string | null;
   item_count?: number | null;
 }
 

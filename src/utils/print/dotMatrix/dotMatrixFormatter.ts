@@ -59,47 +59,61 @@ function wrapLines(text: string, width: number): string[] {
 }
 
 function twoCol(left: string, right: string, width: number): string {
+  if (!left) return padL(right, width);
+  if (!right) return padR(left, width);
   const maxLeft = Math.max(1, width - right.length - 1);
   const l = left.length > maxLeft ? left.slice(0, maxLeft) : left;
   const gap = Math.max(1, width - l.length - right.length);
   return `${l}${' '.repeat(gap)}${right}`;
 }
 
+function formatQtyTotal(qty: number): string {
+  return Number.isInteger(qty) ? String(qty) : qty.toFixed(2).replace(/\.?0+$/, '');
+}
+
+function formatModeText(data: ReceiptData, curr: string): string {
+  const payParts: string[] = [];
+  if (data.paymentMethod) payParts.push(`Mode: ${data.paymentMethod}`);
+  if (data.receivedAmount !== undefined) payParts.push(`Paid: ${curr} ${data.receivedAmount.toFixed(2)}`);
+  return payParts.join('  |  ');
+}
+
 interface ColumnDef {
   sl: number;
   name: number;
   hsn: number;
-  qty: number;
+  mrp: number;
   rate: number;
-  disc: number;
+  qty: number;
+  unit: number;
+  discPct: number;
+  discAmt: number;
   taxPct: number;
   taxAmt: number;
   total: number;
 }
 
-function getColumnLayout(cols: number, isGst: boolean): ColumnDef {
-  if (cols >= 120) {
-    // Wide / Condensed layout (120 or 136 chars)
-    // 9 columns separated by single spaces (8 spaces)
-    const fixed = 4 + 8 + 9 + 10 + 9 + 7 + 11 + 13 + 8; // = 79
+function getColumnLayout(cols: number, showWideGstCols: boolean): ColumnDef {
+  if (showWideGstCols) {
+    // 12 columns separated by 11 spaces: 3+8+8+8+6+4+6+8+6+9+11 = 77 + 11 = 88 -> at 120 cols, name = 32
+    const fixed = 3 + 8 + 8 + 8 + 6 + 4 + 6 + 8 + 6 + 9 + 11 + 11;
     const name = Math.max(24, cols - fixed);
-    return { sl: 4, name, hsn: 8, qty: 9, rate: 10, disc: 9, taxPct: 7, taxAmt: 11, total: 13 };
+    return { sl: 3, name, hsn: 8, mrp: 8, rate: 8, qty: 6, unit: 4, discPct: 6, discAmt: 8, taxPct: 6, taxAmt: 9, total: 11 };
   }
-  if (isGst) {
-    // 7 columns separated by 6 spaces: 3 + 8 + 10 + 6 + 8 + 12 + 6 = 53; at 88 cols -> name = 35
-    const name = Math.max(24, cols - 53);
-    return { sl: 3, name, hsn: 0, qty: 8, rate: 10, disc: 8, taxPct: 6, taxAmt: 0, total: 12 };
-  }
-  // Non-GST / BOS: 6 columns separated by 5 spaces: 3 + 8 + 10 + 8 + 12 + 5 = 46; at 88 cols -> name = 42
-  const name = Math.max(28, cols - 46);
-  return { sl: 3, name, hsn: 0, qty: 8, rate: 10, disc: 8, taxPct: 0, taxAmt: 0, total: 12 };
+  // Standard 9 columns in requested order:
+  // Sl | Item Description | MRP | Rate | Qty | Unit | Disc % | Disc Amt | Total
+  // Separated by 8 spaces: 3+8+8+6+4+6+8+11 = 54 + 8 = 62 -> at 88 cols, name = 26
+  const fixed = 3 + 8 + 8 + 6 + 4 + 6 + 8 + 11 + 8;
+  const name = Math.max(20, cols - fixed);
+  return { sl: 3, name, hsn: 0, mrp: 8, rate: 8, qty: 6, unit: 4, discPct: 6, discAmt: 8, taxPct: 0, taxAmt: 0, total: 11 };
 }
 
 /**
  * Formats an invoice / receipt into 1 or more plain-text pages sized for a dot matrix printer.
  * - `76mm-roll` delegates to `generateReceiptText` (42 cols, single continuous roll).
- * - `80col-half`, `80col-full`, and `136col-wide` produce structured tabular pages with
- *   automatic form pagination when `formFeed` is enabled and `linesPerPage > 0`.
+ * - `80col-half` (88 cols @ 12 CPI), `80col-full` (88 cols @ 12 CPI), and `136col-wide` (136 cols @ 10 CPI)
+ *   produce structured tabular pages with column totals, balance summary, configurable `Mode:` placement,
+ *   optional Salesman info, and automatic form pagination when `formFeed` is enabled.
  */
 export function generateDotMatrixPages(
   data: ReceiptData,
@@ -119,8 +133,47 @@ export function generateDotMatrixPages(
   const curr = asciiCurrency();
   const sep = '-'.repeat(cols);
   const dSep = '='.repeat(cols);
-  const layout = getColumnLayout(cols, isGst);
-  const isWide = cols >= 120;
+  const showWideGstCols = cols >= 120 && isGst;
+  const layout = getColumnLayout(cols, showWideGstCols);
+  const modeText = formatModeText(data, curr);
+  const modeAtTop = cfg.modePosition === 'top';
+
+  const formatRow = (values: {
+    sl: string;
+    name: string;
+    hsn?: string;
+    mrp: string;
+    rate: string;
+    qty: string;
+    unit: string;
+    discPct: string;
+    discAmt: string;
+    taxPct?: string;
+    taxAmt?: string;
+    total: string;
+  }): string => {
+    const parts = [
+      padR(values.sl, layout.sl),
+      padR(values.name, layout.name),
+    ];
+    if (showWideGstCols) parts.push(padR(values.hsn ?? '', layout.hsn));
+    parts.push(
+      padL(values.mrp, layout.mrp),
+      padL(values.rate, layout.rate),
+      padL(values.qty, layout.qty),
+      padR(values.unit, layout.unit),
+      padL(values.discPct, layout.discPct),
+      padL(values.discAmt, layout.discAmt),
+    );
+    if (showWideGstCols) {
+      parts.push(
+        padL(values.taxPct ?? '', layout.taxPct),
+        padL(values.taxAmt ?? '', layout.taxAmt),
+      );
+    }
+    parts.push(padL(values.total, layout.total));
+    return parts.join(' ');
+  };
 
   const buildHeaderLines = (continuationPage?: number): string[] => {
     const lines: string[] = [];
@@ -141,6 +194,9 @@ export function generateDotMatrixPages(
     lines.push(dSep);
     const titleText = continuationPage ? `${docTitle} (Cont. Page ${continuationPage})` : docTitle;
     lines.push(`[[BOLD:${center(titleText, cols)}]]`);
+    if (modeAtTop && modeText && !continuationPage) {
+      lines.push(center(modeText, cols));
+    }
     lines.push(sep);
 
     const invLeft = `Bill No: ${data.invoiceNumber}${data.isReprint ? ' (REPRINT)' : ''}`;
@@ -169,61 +225,52 @@ export function generateDotMatrixPages(
     }
 
     lines.push(sep);
-    if (isWide) {
-      lines.push(
-        [
-          padR('Sl', layout.sl),
-          padR('Item Description', layout.name),
-          padR('HSN', layout.hsn),
-          padL('Qty', layout.qty),
-          padL('Rate', layout.rate),
-          padL('Disc', layout.disc),
-          padL('Tax%', layout.taxPct),
-          padL('Tax Amt', layout.taxAmt),
-          padL('Amount', layout.total),
-        ].join(' ')
-      );
-    } else if (isGst) {
-      lines.push(
-        [
-          padR('Sl', layout.sl),
-          padR('Item Description', layout.name),
-          padL('Qty', layout.qty),
-          padL('Rate', layout.rate),
-          padL('Tax%', layout.taxPct),
-          padL('Disc', layout.disc),
-          padL('Amount', layout.total),
-        ].join(' ')
-      );
-    } else {
-      lines.push(
-        [
-          padR('Sl', layout.sl),
-          padR('Item Description', layout.name),
-          padL('Qty', layout.qty),
-          padL('Rate', layout.rate),
-          padL('Disc', layout.disc),
-          padL('Amount', layout.total),
-        ].join(' ')
-      );
-    }
+    lines.push(
+      formatRow({
+        sl: 'Sl',
+        name: 'Item Description',
+        hsn: 'HSN',
+        mrp: 'MRP',
+        rate: 'Rate',
+        qty: 'Qty',
+        unit: 'Unit',
+        discPct: 'Disc %',
+        discAmt: 'Disc Amt',
+        taxPct: 'Tax%',
+        taxAmt: 'Tax Amt',
+        total: 'Total',
+      })
+    );
     lines.push(sep);
     return lines;
   };
+
+  let sumMrp = 0;
+  let sumQty = 0;
+  let sumDiscAmt = 0;
+  let sumTotal = 0;
 
   // Build item rows (each item is 1+ lines)
   const itemBlocks: string[][] = data.items.map((item, idx) => {
     const fmt = formatPrintItem(item, bs);
     const qtyNum = Number(item.quantity ?? item.qty ?? 1) || 0;
-    const unitPrice = Number(item.unit_price ?? item.unitPrice ?? 0) || 0;
-    const origRate = item.originalRate != null ? Number(item.originalRate) : unitPrice;
-    const lineDisc = origRate > unitPrice ? (origRate - unitPrice) * qtyNum : 0;
-    const discText = lineDisc > 0 ? lineDisc.toFixed(2) : '-';
+    const rateNum = Number(item.unit_price ?? item.unitPrice ?? 0) || 0;
+    const mrpUnit = item.originalRate != null && Number(item.originalRate) > 0
+      ? Number(item.originalRate)
+      : rateNum;
+    const lineTotal = Number(item.total ?? item.totalPrice ?? qtyNum * rateNum) || 0;
+    const discAmt = mrpUnit > rateNum ? (mrpUnit - rateNum) * qtyNum : 0;
+    const discPct = mrpUnit > rateNum && mrpUnit > 0 ? ((mrpUnit - rateNum) / mrpUnit) * 100 : 0;
+    const unitLabel = (item.unit || (item.billing_type === 'WEIGHT' ? 'Kg' : 'Pcs')).toString().trim();
     const taxRate = Number(item.tax_rate_percent ?? item.gst_percent ?? 0);
-    const lineTotal = Number(item.total ?? item.totalPrice ?? 0) || 0;
     const taxAmt = (Number(item.cgst_amount || 0) + Number(item.sgst_amount || 0) + Number(item.igst_amount || 0))
       || (isGst && taxRate > 0 ? (lineTotal * taxRate) / (100 + taxRate) : 0);
     const hsn = (item.hsn || item.hsn_code || item.hsn_sac_code || '').toString().trim();
+
+    sumMrp += mrpUnit * qtyNum;
+    sumQty += qtyNum;
+    sumDiscAmt += discAmt;
+    sumTotal += lineTotal;
 
     const nameLines = printFullName
       ? wrapLines(item.name || '', layout.name)
@@ -232,44 +279,22 @@ export function generateDotMatrixPages(
     const block: string[] = [];
     nameLines.forEach((nl, li) => {
       if (li === 0) {
-        if (isWide) {
-          block.push(
-            [
-              padR(String(idx + 1), layout.sl),
-              padR(nl, layout.name),
-              padR(hsn || '-', layout.hsn),
-              padL(fmt.displayQty, layout.qty),
-              padL(fmt.displayRate, layout.rate),
-              padL(discText, layout.disc),
-              padL(taxRate > 0 ? `${taxRate.toFixed(1)}%` : '-', layout.taxPct),
-              padL(taxAmt > 0 ? taxAmt.toFixed(2) : '-', layout.taxAmt),
-              padL(fmt.displayTotal, layout.total),
-            ].join(' ')
-          );
-        } else if (isGst) {
-          block.push(
-            [
-              padR(String(idx + 1), layout.sl),
-              padR(nl, layout.name),
-              padL(fmt.displayQty, layout.qty),
-              padL(fmt.displayRate, layout.rate),
-              padL(taxRate > 0 ? `${taxRate.toFixed(1)}%` : '-', layout.taxPct),
-              padL(discText, layout.disc),
-              padL(fmt.displayTotal, layout.total),
-            ].join(' ')
-          );
-        } else {
-          block.push(
-            [
-              padR(String(idx + 1), layout.sl),
-              padR(nl, layout.name),
-              padL(fmt.displayQty, layout.qty),
-              padL(fmt.displayRate, layout.rate),
-              padL(discText, layout.disc),
-              padL(fmt.displayTotal, layout.total),
-            ].join(' ')
-          );
-        }
+        block.push(
+          formatRow({
+            sl: String(idx + 1),
+            name: nl,
+            hsn: hsn || '-',
+            mrp: mrpUnit.toFixed(2),
+            rate: fmt.displayRate,
+            qty: fmt.displayQty,
+            unit: unitLabel,
+            discPct: discPct > 0 ? `${discPct.toFixed(1)}%` : '-',
+            discAmt: discAmt > 0 ? discAmt.toFixed(2) : '-',
+            taxPct: taxRate > 0 ? `${taxRate.toFixed(1)}%` : '-',
+            taxAmt: taxAmt > 0 ? taxAmt.toFixed(2) : '-',
+            total: fmt.displayTotal,
+          })
+        );
       } else {
         block.push(`${' '.repeat(layout.sl + 1)}${nl}`);
       }
@@ -281,34 +306,70 @@ export function generateDotMatrixPages(
     return block;
   });
 
-  // Build totals & footer lines
-  const footerLines: string[] = [sep];
-  footerLines.push(twoCol(`Total Items: ${data.items.length}`, `Subtotal: ${curr} ${data.subtotal.toFixed(2)}`, cols));
+  // Table column totals row (MRP, Qty, Disc Amt, Total; Rate, Unit, Disc % left blank)
+  const totalsRowLine = formatRow({
+    sl: '',
+    name: 'Total',
+    hsn: '',
+    mrp: sumMrp.toFixed(2),
+    rate: '',
+    qty: formatQtyTotal(sumQty),
+    unit: '',
+    discPct: '',
+    discAmt: sumDiscAmt > 0 ? sumDiscAmt.toFixed(2) : '0.00',
+    taxPct: '',
+    taxAmt: '',
+    total: sumTotal.toFixed(2),
+  });
 
+  // Summary & Balance section
+  const totalDeductions = (data.scrapDeduction || 0) + (data.returnDeduction || 0);
+  const netPayable = Math.max(0, data.grandTotal - totalDeductions);
+  const prevBalance = Number(data.oldBalance) || 0;
+  const paidNow = data.receivedAmount !== undefined
+    ? Number(data.receivedAmount)
+    : (String(data.paymentMethod || '').toUpperCase() === 'PENDING' ? 0 : netPayable);
+  const totalOutstanding = data.customerBalance !== undefined && data.customerBalance !== null
+    ? Math.max(0, Number(data.customerBalance))
+    : Math.max(0, prevBalance + netPayable - paidNow);
+
+  const footerLines: string[] = [
+    sep,
+    `[[BOLD:${totalsRowLine}]]`,
+    sep,
+  ];
+
+  // Right side: Subtotal, Discount, (Tax), Grand Total
+  // Left side: Previous Balance, Total Outstanding
+  const rightSummary: string[] = [`Subtotal: ${curr} ${data.subtotal.toFixed(2)}`];
   if (data.discount > 0) {
     const dLabel = data.discountType === 'PERCENTAGE' && data.discountValue
       ? `Discount (${data.discountValue}%):`
       : 'Discount:';
-    footerLines.push(twoCol('', `${dLabel} -${curr} ${data.discount.toFixed(2)}`, cols));
+    rightSummary.push(`${dLabel} -${curr} ${data.discount.toFixed(2)}`);
+  } else {
+    rightSummary.push(`Discount: ${curr} 0.00`);
   }
   if (data.pointsRedeemedDiscount && data.pointsRedeemedDiscount > 0) {
-    footerLines.push(twoCol('', `Points Redeemed: -${curr} ${data.pointsRedeemedDiscount.toFixed(2)}`, cols));
+    rightSummary.push(`Points Redeemed: -${curr} ${data.pointsRedeemedDiscount.toFixed(2)}`);
   }
   if (isGst && (data.tax > 0 || (data.cgst || 0) > 0 || (data.sgst || 0) > 0 || (data.igst || 0) > 0)) {
-    const taxParts: string[] = [];
-    if ((data.cgst || 0) > 0) taxParts.push(`CGST: ${data.cgst!.toFixed(2)}`);
-    if ((data.sgst || 0) > 0) taxParts.push(`SGST: ${data.sgst!.toFixed(2)}`);
-    if ((data.igst || 0) > 0) taxParts.push(`IGST: ${data.igst!.toFixed(2)}`);
-    if (taxParts.length === 0) taxParts.push(`Tax: ${data.tax.toFixed(2)}`);
-    footerLines.push(twoCol(taxParts.join('  |  '), `Total Tax: ${curr} ${data.tax.toFixed(2)}`, cols));
+    rightSummary.push(`Total Tax: ${curr} ${data.tax.toFixed(2)}`);
   }
 
-  const totalDeductions = (data.scrapDeduction || 0) + (data.returnDeduction || 0);
-  const netPayable = Math.max(0, data.grandTotal - totalDeductions);
-  const amountWords = numberToIndianWords(totalDeductions > 0 ? netPayable : data.grandTotal);
+  const leftSummary: string[] = [
+    `Previous Balance: ${curr} ${prevBalance.toFixed(2)}`,
+    `Total Outstanding: ${curr} ${totalOutstanding.toFixed(2)}`,
+  ];
 
+  const summaryRows = Math.max(leftSummary.length, rightSummary.length);
+  for (let i = 0; i < summaryRows; i++) {
+    footerLines.push(twoCol(leftSummary[i] ?? '', rightSummary[i] ?? '', cols));
+  }
+
+  const amountWords = numberToIndianWords(totalDeductions > 0 ? netPayable : data.grandTotal);
   footerLines.push(dSep);
-  footerLines.push(`[[BOLD:${twoCol(amountWords, `GRAND TOTAL: ${curr} ${data.grandTotal.toFixed(2)}`, cols)}]]`);
+  footerLines.push(`[[BOLD:${twoCol(amountWords, `Grand Total: ${curr} ${data.grandTotal.toFixed(2)}`, cols)}]]`);
   if (data.scrapDeduction && data.scrapDeduction > 0) {
     footerLines.push(twoCol('', `Scrap Deduction: -${curr} ${data.scrapDeduction.toFixed(2)}`, cols));
   }
@@ -316,25 +377,30 @@ export function generateDotMatrixPages(
     footerLines.push(twoCol('', `Return Credit: -${curr} ${data.returnDeduction.toFixed(2)}`, cols));
   }
   if (totalDeductions > 0) {
-    footerLines.push(`[[BOLD:${twoCol('', `NET PAYABLE: ${curr} ${netPayable.toFixed(2)}`, cols)}]]`);
+    footerLines.push(`[[BOLD:${twoCol('', `Net Payable: ${curr} ${netPayable.toFixed(2)}`, cols)}]]`);
   }
   footerLines.push(dSep);
 
-  // Payment & balance
-  const payParts: string[] = [];
-  if (data.paymentMethod) payParts.push(`Mode: ${data.paymentMethod}`);
-  if (data.receivedAmount !== undefined) payParts.push(`Paid: ${curr} ${data.receivedAmount.toFixed(2)}`);
-  if (data.balanceAmount !== undefined && data.balanceAmount > 0) payParts.push(`Balance: ${curr} ${data.balanceAmount.toFixed(2)}`);
-  if (payParts.length > 0) footerLines.push(payParts.join('  |  '));
+  // Payment mode at bottom only when modePosition is 'bottom'
+  if (!modeAtTop && modeText) {
+    footerLines.push(modeText);
+  }
 
   if (bs.instructions) {
     for (const instrLine of bs.instructions.split('\n')) {
       if (instrLine.trim()) footerLines.push(instrLine.trim());
     }
   }
+
+  const salesmanLabel = data.salesmanName
+    ? `Salesman: ${data.salesmanName}${data.salesmanPhone ? `; ${data.salesmanPhone}` : ''}`
+    : '';
   if (bs.showAuthorisedSignatory !== false) {
     footerLines.push('');
     footerLines.push(twoCol('Customer Signature', bs.showForShopName && data.shopName ? `For ${data.shopName}` : 'Authorised Signatory', cols));
+  }
+  if (salesmanLabel) {
+    footerLines.push(twoCol('', salesmanLabel, cols));
   }
   footerLines.push(center('Thank you! Visit Again.', cols));
 
@@ -352,7 +418,7 @@ export function generateDotMatrixPages(
   for (let i = 0; i < itemBlocks.length; i++) {
     const block = itemBlocks[i];
     const isLastItem = i === itemBlocks.length - 1;
-    const reserve = isLastItem ? 0 : 2; // reserve space for "Continued..." footer
+    const reserve = isLastItem ? 0 : 2;
     if (currentLines.length + block.length + reserve > maxLines && currentLines.length > 5) {
       currentLines.push(sep);
       currentLines.push(padL(`Continued on Page ${pageNum + 1}...`, cols));

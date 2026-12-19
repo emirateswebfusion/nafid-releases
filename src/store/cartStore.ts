@@ -119,10 +119,11 @@ interface CartState {
   setIsScrapMode: (isScrapMode: boolean) => void;
   salesStaffId: string | null;
   salesStaffName: string | null;
+  salesStaffPhone: string | null;
   billerStaffId: string | null;
   billerStaffName: string | null;
 
-  setSalesStaff: (id: string | null, name: string | null) => void;
+  setSalesStaff: (id: string | null, name: string | null, phone?: string | null) => void;
   setBillerStaff: (id: string | null, name: string | null) => void;
   clearStaff: () => void;
 
@@ -142,6 +143,7 @@ export const useCartStore = create<CartState>()(
       lastAddedProductId: null,
       salesStaffId: null,
       salesStaffName: null,
+      salesStaffPhone: null,
       billerStaffId: null,
       billerStaffName: null,
       invoiceType: 'BILL_OF_SUPPLY',
@@ -167,9 +169,9 @@ export const useCartStore = create<CartState>()(
       editingInvoiceNumber: null,
       editingInvoiceRole: null,
       pendingScrapInvoiceToEdit: null,
-      setSalesStaff: (id, name) => set({ salesStaffId: id, salesStaffName: name }),
+      setSalesStaff: (id, name, phone) => set({ salesStaffId: id, salesStaffName: name, salesStaffPhone: phone ?? null }),
       setBillerStaff: (id, name) => set({ billerStaffId: id, billerStaffName: name }),
-      clearStaff: () => set({ salesStaffId: null, salesStaffName: null, billerStaffId: null, billerStaffName: null }),
+      clearStaff: () => set({ salesStaffId: null, salesStaffName: null, salesStaffPhone: null, billerStaffId: null, billerStaffName: null }),
       setPendingScrapInvoiceToEdit: (invoiceNumber) => set({ pendingScrapInvoiceToEdit: invoiceNumber }),
       setIsScrapMode: (isScrapMode) => set({ isScrapMode, ...(isScrapMode ? { isFilingOnly: false } : {}) }),
       setLastAddedProductId: (id) => set({ lastAddedProductId: id }),

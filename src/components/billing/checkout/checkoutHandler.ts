@@ -349,6 +349,8 @@ export function createCheckoutHandler(ctx: CheckoutContext) {
         showPriceOverrideMrp: printFmt?.showPriceOverrideMrp !== undefined ? Boolean(printFmt.showPriceOverrideMrp) : true,
         invoiceNumber: invoice_number, date: formatBillDateTime(new Date()),
         billerName: useAuthStore.getState().userName || useAuthStore.getState().role || undefined,
+        salesmanName: useCartStore.getState().salesStaffName || undefined,
+        salesmanPhone: useCartStore.getState().salesStaffPhone || undefined,
         items: receiptItems,
         subtotal, tax: totalTax,
         cgst: totalTax > 0 ? (cgst > 0 ? cgst : (_supplyType !== 'INTER' ? splitTaxAmount(totalTax).cgst : 0)) : 0,

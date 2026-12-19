@@ -240,6 +240,8 @@ export interface ReceiptData {
   invoiceNumber: string;
   date: string;
   billerName?: string;
+  salesmanName?: string;
+  salesmanPhone?: string;
   items: ReceiptItem[];
   subtotal: number;
   tax: number;

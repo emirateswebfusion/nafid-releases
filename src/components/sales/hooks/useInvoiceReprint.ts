@@ -86,6 +86,8 @@ export function useInvoiceReprint(ctx: UseInvoiceReprintContext) {
         invoiceNumber: selectedInvoice.invoice_number as string,
         date: formatBillDateTime(selectedInvoice.created_at as string),
         billerName: (isGstOrB2B || billSettings.showBillerName !== false) ? (selectedInvoice.biller_name || undefined) : undefined,
+        salesmanName: selectedInvoice.sales_staff_name || undefined,
+        salesmanPhone: selectedInvoice.sales_staff_phone || undefined,
         items: items.map(item => {
           let comboItemsParsed: DisplayComboItem[] | undefined = undefined;
           if (item.combo_details) {
@@ -165,6 +167,22 @@ export function useInvoiceReprint(ctx: UseInvoiceReprintContext) {
         invoiceType,
         receivedAmount: selectedInvoice.received_amount != null ? Number(selectedInvoice.received_amount) : undefined,
         paymentMethod: selectedInvoice.payment_method as string | undefined,
+        ...(() => {
+          let splitObj: Record<string, unknown> | null = null;
+          if (selectedInvoice.split_details) {
+            try {
+              const parsed = typeof selectedInvoice.split_details === 'string'
+                ? JSON.parse(selectedInvoice.split_details)
+                : selectedInvoice.split_details;
+              if (parsed && typeof parsed === 'object') splitObj = parsed as Record<string, unknown>;
+            } catch { /* ignore malformed historical JSON */ }
+          }
+          const rawOld = splitObj?.old_balance ?? splitObj?.old_due ?? selectedInvoice.old_balance ?? selectedInvoice.old_due;
+          const rawNew = splitObj?.new_due ?? selectedInvoice.customer_balance ?? selectedInvoice.new_due;
+          const oldBalance = rawOld != null && Number.isFinite(Number(rawOld)) ? Number(rawOld) : undefined;
+          const customerBalance = rawNew != null && Number.isFinite(Number(rawNew)) ? Number(rawNew) : undefined;
+          return { oldBalance, customerBalance };
+        })(),
         balanceAmount: (() => {
           if (selectedInvoice.balance_amount == null) return undefined;
           const rawBal = Number(selectedInvoice.balance_amount);

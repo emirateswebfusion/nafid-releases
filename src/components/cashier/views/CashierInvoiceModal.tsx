@@ -144,6 +144,8 @@ export function CashierInvoiceModal({
                     invoiceNumber: selectedInvoice.invoice_number as string,
                     date: formatBillDateTime(selectedInvoice.created_at as string),
                     billerName: (isGstOrB2B || billSettings.showBillerName !== false) ? (selectedInvoice.biller_name || undefined) : undefined,
+                    salesmanName: selectedInvoice.sales_staff_name || undefined,
+                    salesmanPhone: selectedInvoice.sales_staff_phone || undefined,
                     items: invoiceItems.map(item => ({
                       name: item.name as string,
                       quantity: Number(item.quantity) || 0,

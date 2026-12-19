@@ -86,7 +86,7 @@ describe('Dot matrix bill formatter', () => {
     expect(pages.length).toBe(1);
     expect(pages[0]).toContain('NAFID SUPERMART');
     expect(pages[0]).toContain('POS1-1001');
-    expect(pages[0]).toContain('GRAND TOTAL');
+    expect(pages[0]).toContain('Grand Total:');
     for (const line of pages[0].split('\n')) {
       const visible = line.replace(/\[\[BOLD:(.*?)\]\]/g, '$1');
       expect(visible.length).toBeLessThanOrEqual(88);
@@ -140,9 +140,97 @@ describe('Dot matrix bill formatter', () => {
   });
 
   it('parses dot-matrix format in parsePrintFormat', () => {
-    const parsed = parsePrintFormat({ format: 'dot-matrix', dotMatrix: { paperPreset: '80col-full', condensed: true } });
+    const parsed = parsePrintFormat({ format: 'dot-matrix', dotMatrix: { paperPreset: '80col-full', condensed: true, modePosition: 'top' } });
     expect(parsed.format).toBe('dot-matrix');
     expect(parsed.dotMatrix?.paperPreset).toBe('80col-full');
     expect(parsed.dotMatrix?.condensed).toBe(true);
+    expect(parsed.dotMatrix?.modePosition).toBe('top');
+  });
+
+  it('places Mode: at top below heading when modePosition is top without duplicating at bottom', () => {
+    const pages = generateDotMatrixPages(makeSampleReceipt(1), {
+      paperPreset: '80col-half',
+      modePosition: 'top',
+    });
+    const text = pages[0];
+    const modeMatches = text.match(/Mode: CASH/g) || [];
+    expect(modeMatches.length).toBe(1);
+    const titleIdx = text.indexOf('TAX INVOICE');
+    const modeIdx = text.indexOf('Mode: CASH');
+    const billNoIdx = text.indexOf('Bill No:');
+    expect(modeIdx).toBeGreaterThan(titleIdx);
+    expect(modeIdx).toBeLessThan(billNoIdx);
+  });
+
+  it('places Mode: at bottom below Grand Total when modePosition is bottom', () => {
+    const pages = generateDotMatrixPages(makeSampleReceipt(1), {
+      paperPreset: '80col-half',
+      modePosition: 'bottom',
+    });
+    const text = pages[0];
+    const modeMatches = text.match(/Mode: CASH/g) || [];
+    expect(modeMatches.length).toBe(1);
+    expect(text.indexOf('Mode: CASH')).toBeGreaterThan(text.indexOf('Grand Total:'));
+  });
+
+  it('prints columns in exact order with Total row sums and blank Rate/Unit/Disc%', () => {
+    const data: ReceiptData = {
+      ...makeSampleReceipt(0),
+      invoiceType: 'BILL_OF_SUPPLY',
+      items: [
+        { name: 'Glass plain 12mm extra wide sheet', quantity: 12.5, unit_price: 120, originalRate: 150, total: 1500, unit: 'Sqft' },
+        { name: 'Glass plain 18mm', quantity: 2, unit_price: 200, originalRate: 200, total: 400, unit: 'Pcs' },
+      ],
+      subtotal: 1900,
+      discount: 0,
+      tax: 0,
+      grandTotal: 1900,
+      oldBalance: 500,
+      receivedAmount: 400,
+      paymentMethod: 'PARTIAL',
+      salesmanName: 'Kiran',
+      salesmanPhone: '9876500000',
+      billSettings: { ...DEFAULT_BILL_SETTINGS, estimateMode: true },
+    };
+    const pages = generateDotMatrixPages(data, { paperPreset: '80col-half', modePosition: 'top' });
+    const lines = pages[0].split('\n').map((l) => l.replace(/\[\[BOLD:(.*?)\]\]/g, '$1'));
+    const header = lines.find((l) => l.includes('Item Description') && l.includes('MRP'))!;
+    expect(header).toBeDefined();
+    expect(header.indexOf('Sl')).toBeLessThan(header.indexOf('Item Description'));
+    expect(header.indexOf('Item Description')).toBeLessThan(header.indexOf('MRP'));
+    expect(header.indexOf('MRP')).toBeLessThan(header.indexOf('Rate'));
+    expect(header.indexOf('Rate')).toBeLessThan(header.indexOf('Qty'));
+    expect(header.indexOf('Qty')).toBeLessThan(header.indexOf('Unit'));
+    expect(header.indexOf('Unit')).toBeLessThan(header.indexOf('Disc %'));
+    expect(header.indexOf('Disc %')).toBeLessThan(header.indexOf('Disc Amt'));
+    expect(header.indexOf('Disc Amt')).toBeLessThan(header.indexOf('Total'));
+
+    const totalRow = lines.find((l) => l.trimStart().startsWith('Total') && l.includes('2275.00'))!;
+    expect(totalRow).toBeDefined();
+    expect(totalRow).toContain('14.5'); // Qty sum: 12.5 + 2
+    expect(totalRow).toContain('375.00'); // Disc Amt sum: (150-120)*12.5
+    expect(totalRow).toContain('1900.00'); // Total sum
+
+    expect(pages[0]).toContain('Previous Balance: Rs. 500.00');
+    expect(pages[0]).toContain('Total Outstanding: Rs. 2000.00'); // 500 + 1900 - 400
+    expect(pages[0]).toContain('Salesman: Kiran; 9876500000');
+    expect(pages[0]).toContain('Staff: Admin');
+
+    for (const line of lines) {
+      expect(line.length).toBeLessThanOrEqual(88);
+    }
+  });
+
+  it('omits Salesman cleanly when none selected and handles legacy bills without balance/MRP', () => {
+    const legacy = makeSampleReceipt(1);
+    delete legacy.oldBalance;
+    delete legacy.salesmanName;
+    delete legacy.salesmanPhone;
+    legacy.paymentMethod = 'PENDING';
+    legacy.receivedAmount = 0;
+    const pages = generateDotMatrixPages(legacy, { paperPreset: '80col-half' });
+    expect(pages[0]).not.toContain('Salesman:');
+    expect(pages[0]).toContain('Previous Balance: Rs. 0.00');
+    expect(pages[0]).toContain('Total Outstanding: Rs. 200.00');
   });
 });

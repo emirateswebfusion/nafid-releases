@@ -189,6 +189,7 @@ export const findOneInvoiceItemByInvoiceId = (db: Db) => db.prepare(`
         SELECT i.*, u.name as biller_name,
           st_biller.name as biller_staff_name,
           st_sales.name as sales_staff_name,
+        st_sales.phone as sales_staff_phone,
           COALESCE((SELECT COUNT(*) FROM invoice_items ii WHERE ii.invoice_id = i.invoice_id), 0) as item_count
         FROM invoices i 
         LEFT JOIN users u ON i.user_id = u.user_id 
@@ -461,6 +462,7 @@ export function getInvoicesStatement(db: Db, args: InvoiceListQuery) {
       SELECT i.*, u.name as biller_name,
         st_biller.name as biller_staff_name,
         st_sales.name as sales_staff_name,
+        st_sales.phone as sales_staff_phone,
         COALESCE((SELECT COUNT(*) FROM invoice_items ii WHERE ii.invoice_id = i.invoice_id), 0) as item_count
       FROM invoices i 
       LEFT JOIN users u ON i.user_id = u.user_id 

@@ -16,7 +16,7 @@ beforeEach(() => {
     is_held INTEGER DEFAULT 0, is_deleted INTEGER DEFAULT 0, counts_in_revenue INTEGER DEFAULT 1,
     converted_from_invoice_id TEXT, created_at TEXT, settled_at TEXT);
     CREATE TABLE users (user_id TEXT, name TEXT);
-    CREATE TABLE staff (staff_id TEXT, name TEXT);
+    CREATE TABLE staff (staff_id TEXT, name TEXT, phone TEXT);
     CREATE TABLE invoice_items (invoice_id TEXT);`);
 });
 afterEach(() => sqlite.close());
