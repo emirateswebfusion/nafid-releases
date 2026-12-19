@@ -106,8 +106,8 @@ export function resolveDotMatrixConfig(raw?: Partial<DotMatrixConfig> | null): D
 export function getDotMatrixColumns(cfg: DotMatrixConfig): number {
   if (cfg.paperPreset === '76mm-roll') return 42;
   if (cfg.paperPreset === '136col-wide') return 136;
-  // At 12 CPI, 88 chars = 7.33", utilizing the printable width inside tractor-feed margins.
-  return cfg.condensed ? 120 : 88;
+  // At 12 CPI, 84 chars = 7.00", balanced inside tractor-feed margins.
+  return cfg.condensed ? 120 : 84;
 }
 
 /** Maps frontend DotMatrixConfig into Electron ESC/P transport options. */

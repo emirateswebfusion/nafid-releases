@@ -76,7 +76,7 @@ describe('ESC/P driver & sanitizer', () => {
 });
 
 describe('Dot matrix bill formatter', () => {
-  it('formats an 80-col (12 CPI) GST bill within 88 visible chars per line', () => {
+  it('formats an 80-col (12 CPI) GST bill within 84 visible chars per line', () => {
     const pages = generateDotMatrixPages(makeSampleReceipt(2), {
       paperPreset: '80col-half',
       condensed: false,
@@ -89,7 +89,7 @@ describe('Dot matrix bill formatter', () => {
     expect(pages[0]).toContain('Grand Total:');
     for (const line of pages[0].split('\n')) {
       const visible = line.replace(/\[\[BOLD:(.*?)\]\]/g, '$1');
-      expect(visible.length).toBeLessThanOrEqual(88);
+      expect(visible.length).toBeLessThanOrEqual(84);
     }
   });
 
@@ -217,7 +217,7 @@ describe('Dot matrix bill formatter', () => {
     expect(pages[0]).toContain('Staff: Admin');
 
     for (const line of lines) {
-      expect(line.length).toBeLessThanOrEqual(88);
+      expect(line.length).toBeLessThanOrEqual(84);
     }
   });
 
@@ -232,5 +232,25 @@ describe('Dot matrix bill formatter', () => {
     expect(pages[0]).not.toContain('Salesman:');
     expect(pages[0]).toContain('Previous Balance: Rs. 0.00');
     expect(pages[0]).toContain('Total Outstanding: Rs. 200.00');
+  });
+
+  it('does not duplicate the unit inside the Qty column when showPcsUnit is enabled', () => {
+    const data: ReceiptData = {
+      ...makeSampleReceipt(0),
+      invoiceType: 'BILL_OF_SUPPLY',
+      items: [
+        { name: 'Glass plain 12mm', quantity: 30, unit_price: 135, originalRate: 150, total: 4050, unit: 'Pcs' },
+      ],
+      subtotal: 4050,
+      discount: 0,
+      tax: 0,
+      grandTotal: 4050,
+      billSettings: { ...DEFAULT_BILL_SETTINGS, showPcsUnit: true, estimateMode: true },
+    };
+    const pages = generateDotMatrixPages(data, { paperPreset: '80col-half' });
+    const itemLine = pages[0].split('\n').find((l) => l.includes('Glass plain 12mm'))!;
+    expect(itemLine).toBeDefined();
+    expect(itemLine).not.toMatch(/30\s*(PCS|Pcs)\s+(PCS|Pcs)/i);
+    expect(itemLine).toMatch(/30\s+Pcs\s+/);
   });
 });
