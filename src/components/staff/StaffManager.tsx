@@ -587,7 +587,7 @@ export function StaffManager({ onClose }: { onClose: () => void }) {
               <Users className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base font-semibold text-foreground tracking-tight truncate">Staff Administration & Employee Hub</h1>
+              <h1 className="text-base font-semibold text-foreground tracking-tight truncate">Staff Administration</h1>
               <p className="text-xs text-muted-foreground truncate">Employees, salaries, advances and ledger</p>
             </div>
           </div>
