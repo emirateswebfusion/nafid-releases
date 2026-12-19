@@ -27,6 +27,7 @@ export interface PrintFormatSettings {
     linesPerPage?: number;
     formFeed?: boolean;
     feedLinesAfter?: number;
+    modePosition?: 'top' | 'bottom';
   } | null;
   billSettings?: Record<string, unknown> | null;
   scrapBillSettings?: Record<string, unknown> | null;
