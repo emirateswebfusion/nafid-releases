@@ -86,11 +86,13 @@ function getColumnLayout(cols: number, isGst: boolean): ColumnDef {
     return { sl: 4, name, hsn: 8, qty: 9, rate: 10, disc: 9, taxPct: 7, taxAmt: 11, total: 13 };
   }
   if (isGst) {
-    // Exact 80: 3 + 1 + 27 + 1 + 8 + 1 + 10 + 1 + 6 + 1 + 8 + 1 + 12 = 80
-    return { sl: 3, name: 27, hsn: 0, qty: 8, rate: 10, disc: 8, taxPct: 6, taxAmt: 0, total: 12 };
+    // 7 columns separated by 6 spaces: 3 + 8 + 10 + 6 + 8 + 12 + 6 = 53; at 88 cols -> name = 35
+    const name = Math.max(24, cols - 53);
+    return { sl: 3, name, hsn: 0, qty: 8, rate: 10, disc: 8, taxPct: 6, taxAmt: 0, total: 12 };
   }
-  // 80-col Non-GST / BOS: Sl(3) Name(36) Qty(8) Rate(10) Disc(8) Amt(12) + 5 spaces = 80
-  return { sl: 3, name: 34, hsn: 0, qty: 8, rate: 10, disc: 8, taxPct: 0, taxAmt: 0, total: 12 };
+  // Non-GST / BOS: 6 columns separated by 5 spaces: 3 + 8 + 10 + 8 + 12 + 5 = 46; at 88 cols -> name = 42
+  const name = Math.max(28, cols - 46);
+  return { sl: 3, name, hsn: 0, qty: 8, rate: 10, disc: 8, taxPct: 0, taxAmt: 0, total: 12 };
 }
 
 /**
