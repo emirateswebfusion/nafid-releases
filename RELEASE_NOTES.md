@@ -1,3 +1,12 @@
+# Nafid POS v2.2.114
+
+## What's New
+
+- **Dot Matrix 88-Column 12 CPI Width**: Expanded 12 CPI dot matrix tractor-feed width to 88 columns (`dotMatrixConfig.ts`, `dotMatrixFormatter.ts`) to make full use of the right margin (PR #158).
+- **Dot Matrix Bill Layout & Salesman Selection**: Added `SalesmanSelectRow` in the billing totals panel (`BillingTotalsPanel.tsx`, `cartStore.ts`), persisted salesman details on invoices and reprints, and updated dot matrix bill formatting with improved payment mode placement, totals row alignment, and salesman printing (PR #159).
+
+**Download:** [Nafid-Setup-2.2.114.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.114/Nafid-Setup-2.2.114.exe)
+
 # Nafid POS v2.2.113
 
 ## What's New
