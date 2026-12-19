@@ -262,6 +262,8 @@ export function generateDotMatrixPages(
     const discAmt = mrpUnit > rateNum ? (mrpUnit - rateNum) * qtyNum : 0;
     const discPct = mrpUnit > rateNum && mrpUnit > 0 ? ((mrpUnit - rateNum) / mrpUnit) * 100 : 0;
     const unitLabel = (item.unit || (item.billing_type === 'WEIGHT' ? 'Kg' : 'Pcs')).toString().trim();
+    // Strip any unit suffix added by formatPrintItem so it is not duplicated beside the Unit column.
+    const qtyDisplay = fmt.displayQty.replace(/\s*[A-Za-z./]+$/, '').trim() || formatQtyTotal(qtyNum);
     const taxRate = Number(item.tax_rate_percent ?? item.gst_percent ?? 0);
     const taxAmt = (Number(item.cgst_amount || 0) + Number(item.sgst_amount || 0) + Number(item.igst_amount || 0))
       || (isGst && taxRate > 0 ? (lineTotal * taxRate) / (100 + taxRate) : 0);
@@ -286,7 +288,7 @@ export function generateDotMatrixPages(
             hsn: hsn || '-',
             mrp: mrpUnit.toFixed(2),
             rate: fmt.displayRate,
-            qty: fmt.displayQty,
+            qty: qtyDisplay,
             unit: unitLabel,
             discPct: discPct > 0 ? `${discPct.toFixed(1)}%` : '-',
             discAmt: discAmt > 0 ? discAmt.toFixed(2) : '-',
