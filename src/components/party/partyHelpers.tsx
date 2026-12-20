@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wallet, Building2, Smartphone, CreditCard, Receipt, MoreHorizontal } from 'lucide-react';
+import { Wallet, Building2, Smartphone, CreditCard, Receipt, MoreHorizontal, UserCheck } from 'lucide-react';
 
 export const PaymentMethodIcon = ({ method }: { method: string }) => {
   const map: Record<string, React.JSX.Element> = {
@@ -9,6 +9,7 @@ export const PaymentMethodIcon = ({ method }: { method: string }) => {
     CARD: <CreditCard className="w-3.5 h-3.5" />,
     CHEQUE: <Receipt className="w-3.5 h-3.5" />,
     PURCHASE: <Receipt className="w-3.5 h-3.5" />,
+    SALARY_ADJUSTMENT: <UserCheck className="w-3.5 h-3.5" />,
     OTHER: <MoreHorizontal className="w-3.5 h-3.5" />,
   };
   return map[method] ?? <MoreHorizontal className="w-3.5 h-3.5" />;

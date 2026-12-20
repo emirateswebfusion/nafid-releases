@@ -37,6 +37,10 @@ export function usePartyTransactionSave(ctx: UsePartyTransactionSaveContext) {
 
     const parsedAmount = parseFloat(txForm.amount);
     if (isNaN(parsedAmount) || parsedAmount <= 0) { showStatus('Enter a valid positive amount', 'error'); return; }
+    if (!editingTx && txForm.payment_method === 'SALARY_ADJUSTMENT') {
+      if (txForm.transaction_type !== 'DEBIT') { showStatus('Salary adjustment is only supported for received payments', 'error'); return; }
+      if (!txForm.salary_staff_id) { showStatus('Please select a staff member for salary adjustment', 'error'); return; }
+    }
 
     const effectiveBalanceType = (!enablePartyGst && enablePartyEstimate)
       ? 'ESTIMATE'
@@ -75,6 +79,7 @@ export function usePartyTransactionSave(ctx: UsePartyTransactionSaveContext) {
           reference_number: txForm.reference_number.trim() || null,
           balance_type: effectiveBalanceType,
           payment_method: txForm.payment_method,
+          salary_staff_id: txForm.payment_method === 'SALARY_ADJUSTMENT' ? txForm.salary_staff_id : undefined,
           created_by: userId,
           created_by_name: userName || undefined,
         });

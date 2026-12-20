@@ -191,6 +191,7 @@ export interface PartyLedgerEntryInput {
   created_by?: string | null;
   created_by_name?: string | null;
   skip_cash_drawer?: boolean;
+  salary_staff_id?: string | null;
 }
 
 export interface PartyLedgerBalanceRow {
@@ -221,6 +222,9 @@ export interface CreditLedgerInvoice {
   is_staff?: boolean | number | null;
   isStaffCustomer?: boolean | null;
   staff_id?: string | null;
+  converted_from_invoice_id?: string | null;
+  converted_from_invoice_number?: string | null;
+  converted_to_invoice_id?: string | null;
 }
 
 export interface StaffRow {

@@ -15,7 +15,7 @@ vi.mock('../../electron/whatsapp/shopClosingReportService', () => ({ sendShopClo
 vi.mock('../../electron/db/localDb', () => ({ getDb: () => state.db }));
 vi.mock('../../electron/services/cashDrawerService', () => ({ getCashAmountFromInvoice: () => 0, adjustPaymentSourcesForInvoice: vi.fn(), syncPaymentSourcesForInvoice: vi.fn(), adjustCashDrawerForInvoice: vi.fn(), getOpenCashDrawer: () => null, reconcileCashDrawer: vi.fn(), autoCloseOverdueDrawers: vi.fn(), deduplicateAndGetOpenDrawer: () => null }));
 vi.mock('../../electron/services/cashRegisterLedgerService', () => ({ recordLedgerCashEntry: vi.fn() }));
-vi.mock('../../electron/services/invoiceNumberService', () => ({ getOrInitTerminalCode: () => 'POS1', getGuaranteedNextInvoiceNumber: () => ({ invoiceNumber: `AUTO-${++state.tick}` }) }));
+vi.mock('../../electron/services/invoiceNumberService', () => ({ getOrInitTerminalCode: () => 'POS1', getGuaranteedNextInvoiceNumber: () => ({ invoiceNumber: `AUTO-${++state.tick}` }), peekGuaranteedNextInvoiceNumber: () => ({ counter: state.tick + 1 }), requestServerInvoiceNumber: async () => ({ success: false }) }));
 vi.mock('../../electron/services/storeTime', () => {
   const stamp = () => new Date(Date.UTC(2026, 9, 27, 4, 0, 0) + (++state.tick) * 60_000).toISOString();
   return { localTimestamp: stamp, localDate: () => '2026-10-27', getStoreTimezoneSetting: () => 'Asia/Kolkata', parseCleanDate: (d: string) => d };
@@ -26,9 +26,11 @@ import { deleteInvoice, updateInvoice, updateInvoicePayment } from '../../electr
 import { restoreInvoice } from '../../electron/services/recycleBinService';
 import { m017HistoricalCreditNotes } from '../../electron/db/migrations/017-historical-credit-notes';
 import { createReturn, deleteReturn, settleReturnInvoice } from '../../electron/services/returnsService';
-import { addPartyLedgerEntry, getParties, getPartyLedger } from '../../electron/services/partiesService';
+import { addPartyLedgerEntry, deletePartyLedgerEntry, getParties, getPartyLedger } from '../../electron/services/partiesService';
 import { computeCustomerCreditStatusSync } from '../../electron/services/customerCreditService';
-import { recalcPartyBalances, resetBackfillThrottle } from '../../electron/services/partyLedgerService';
+import { backfillCreditInvoices, recalcPartyBalances, resetBackfillThrottle } from '../../electron/services/partyLedgerService';
+import { convertBosToGst } from '../../electron/services/bosConversionService';
+import { addStaffTransaction, getStaff, getStaffLedger, saveStaff } from '../../electron/services/staffService';
 
 let raw: DatabaseSync;
 beforeEach(() => {
@@ -404,4 +406,62 @@ it('posts an unlinked historical credit note on its document date exactly once',
   expect(raw.prepare('SELECT transaction_date,debit_amount FROM party_ledger WHERE reference_number=? AND is_deleted=0').get(payload.return_number)).toMatchObject({transaction_date:payload.return_date,debit_amount:1350});
   expect(createReturn(payload).success).toBe(false);
   expect(raw.prepare('SELECT COUNT(*) n FROM returns WHERE return_id=?').get('historical')).toEqual({n:1});
+});
+
+it('retires the superseded BoS ledger entry when converting a credit BoS bill to GST', async () => {
+  raw.prepare(`INSERT INTO products (product_id, tenant_id, name, base_price, is_gst_applicable, tax_rate_percent, current_stock) VALUES ('prod-gst', ?, 'Widget', 830, 1, 0, 10)`).run(SHOP);
+  bill('M8DG-1315', { name: 'AMEEN', phone: '7994791603' }, 830, { method: 'CREDIT' }, {
+    invoice_type: 'BILL_OF_SUPPLY',
+    items: [{ item_id: crypto.randomUUID(), product_id: 'prod-gst', name: 'Widget', quantity: 1, unit_price: 830, tax_amount: 0, total: 830 }],
+  });
+
+  const conv = await convertBosToGst({ invoice_ids: [id('M8DG-1315')], tenant_id: SHOP, user_id: 'u' });
+  expect(conv.success).toBe(true);
+  expect(conv.results?.[0]?.success).toBe(true);
+
+  // Backfill must not re-post the superseded BoS bill alongside the converted GST bill.
+  resetBackfillThrottle();
+  backfillCreditInvoices(state.db);
+
+  const party = raw.prepare(`SELECT party_id, balance FROM parties WHERE tenant_id = ? AND name = 'AMEEN'`).get(SHOP) as { party_id: string; balance: number };
+  expect(party.balance).toBe(830);
+  const activeRows = raw.prepare(`SELECT reference_number, credit_amount FROM party_ledger WHERE party_id = ? AND COALESCE(is_deleted, 0) = 0`).all(party.party_id) as Array<{ reference_number: string; credit_amount: number }>;
+  expect(activeRows).toHaveLength(1);
+  expect(activeRows[0].reference_number).toBe(conv.results?.[0]?.new_number);
+  expect(activeRows[0].credit_amount).toBe(830);
+});
+
+it('deducts both party_ledger and staff_ledger when settling a party credit via SALARY_ADJUSTMENT', () => {
+  bill('B2C-374', { name: 'AMEEN', phone: '7994791603' }, 830, { method: 'CREDIT' }, { invoice_type: 'GST' });
+
+  const staff = saveStaff({ tenant_id: SHOP, name: 'AMEEN', phone: '7994791603', monthly_salary: 15000 });
+  const staffId = (staff as { staff_id: string }).staff_id;
+  addStaffTransaction({ tenant_id: SHOP, staff_id: staffId, type: 'SALARY_ACCRUAL', amount: 15000, payment_method: 'N/A', notes: 'Dec 2026' });
+
+  const party = raw.prepare(`SELECT party_id FROM parties WHERE tenant_id = ? AND name = 'AMEEN'`).get(SHOP) as { party_id: string };
+  const settle = addPartyLedgerEntry({
+    ledger_id: 'sal-adj-1',
+    party_id: party.party_id,
+    tenant_id: SHOP,
+    amount: 830,
+    transaction_type: 'DEBIT',
+    balance_type: 'GST',
+    payment_method: 'SALARY_ADJUSTMENT',
+    salary_staff_id: staffId,
+    description: 'Adjusted against Dec salary',
+  });
+  expect(settle.success).toBe(true);
+
+  const updatedParty = raw.prepare(`SELECT balance FROM parties WHERE party_id = ?`).get(party.party_id) as { balance: number };
+  expect(updatedParty.balance).toBe(0);
+
+  const staffRows = getStaff({ tenant_id: SHOP, status: 'ACTIVE' }) as Array<{ staff_id: string; current_balance: number }>;
+  expect(staffRows.find(s => s.staff_id === staffId)?.current_balance).toBe(14170);
+  const staffLedger = getStaffLedger({ tenant_id: SHOP, staff_id: staffId }) as Array<{ reference_type: string; credit_amount: number }>;
+  expect(staffLedger.some(r => r.reference_type === 'DEDUCTION' && r.credit_amount === 830)).toBe(true);
+
+  // Deleting the party ledger settlement also removes the linked staff salary deduction.
+  expect(deletePartyLedgerEntry({ ledger_id: 'sal-adj-1', party_id: party.party_id }).success).toBe(true);
+  expect((raw.prepare(`SELECT balance FROM parties WHERE party_id = ?`).get(party.party_id) as { balance: number }).balance).toBe(830);
+  expect((getStaff({ tenant_id: SHOP, status: 'ACTIVE' }) as Array<{ staff_id: string; current_balance: number }>).find(s => s.staff_id === staffId)?.current_balance).toBe(15000);
 });

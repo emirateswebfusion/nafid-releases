@@ -132,6 +132,12 @@ export const findStaffLedgerByStaffId2 = (db: Db) => db.prepare(`
 
 export const updateStaffLedgerRunningBalance = (db: Db) => db.prepare(`UPDATE staff_ledger SET running_balance = ? WHERE ledger_id = ?`);
 
+export const findOneStaffTransactionByTransactionId = (db: Db) => db.prepare(`SELECT transaction_id, staff_id FROM staff_transactions WHERE tenant_id = ? AND transaction_id = ? LIMIT 1`);
+
+export const deleteStaffLedgerByTransactionId = (db: Db) => db.prepare(`DELETE FROM staff_ledger WHERE tenant_id = ? AND transaction_id = ?`);
+
+export const deleteStaffTransactionByTransactionId = (db: Db) => db.prepare(`DELETE FROM staff_transactions WHERE tenant_id = ? AND transaction_id = ?`);
+
 export const findStaffAttendanceByStaffIdAndDate = (db: Db) => db.prepare(`SELECT attendance_id FROM staff_attendance WHERE tenant_id = ? AND staff_id = ? AND date = ?`);
 
 export const updateStaffAttendanceByAttendanceId = (db: Db) => db.prepare(`

@@ -253,6 +253,7 @@ export function PartyManager({
       reference_number: '',
       balance_type: defaultBalanceType,
       payment_method: 'CASH',
+      salary_staff_id: '',
       send_whatsapp: shouldSendWa,
     });
     setView('tx_form');
@@ -649,6 +650,7 @@ export function PartyManager({
           ledgerWhatsappIncludeShop={ledgerWhatsappIncludeShop}
           shopDetails={shopDetails}
           shopName={shopName as string | undefined}
+          tenantId={tenantId}
           statusMessage={statusMessage}
           getPartyBalance={getPartyBalance}
           handleSaveTx={handleSaveTx}

@@ -259,6 +259,7 @@ export const findInvoicesByReferenceNumber = (db: Db) => db.prepare(`
       SELECT i.* FROM invoices i
       WHERE (UPPER(i.payment_method) = 'CREDIT' OR ${splitCredit})
         AND (i.is_deleted IS NULL OR i.is_deleted = 0)
+        AND (i.converted_to_invoice_id IS NULL OR i.converted_to_invoice_id = '')
         AND NOT EXISTS (
           SELECT 1 FROM party_ledger pl
           WHERE pl.tenant_id = i.tenant_id
@@ -292,14 +293,16 @@ export const findReturnsByReferenceNumber = (db: Db) => db.prepare(`
           )
       `);
 
-/** Active rows posted by bills that are now deleted (same shop, exact bill references). */
+/** Active rows posted by bills that are now deleted or superseded by GST conversion (same shop, exact bill references). */
 export const findPartyLedger = (db: Db) => db.prepare(`
         SELECT pl.ledger_id, pl.party_id FROM party_ledger pl
         JOIN invoices i ON i.tenant_id = pl.tenant_id AND ${invoiceOwnedEntry('i.invoice_number')}
-        WHERE i.is_deleted = 1 AND (pl.is_deleted IS NULL OR pl.is_deleted = 0)
+        WHERE (i.is_deleted = 1 OR (i.converted_to_invoice_id IS NOT NULL AND i.converted_to_invoice_id <> ''))
+          AND (pl.is_deleted IS NULL OR pl.is_deleted = 0)
           AND NOT EXISTS (
             SELECT 1 FROM invoices live WHERE live.tenant_id = i.tenant_id AND live.invoice_number = i.invoice_number
               AND (live.is_deleted IS NULL OR live.is_deleted = 0)
+              AND (live.converted_to_invoice_id IS NULL OR live.converted_to_invoice_id = '')
           )
       `);
 
