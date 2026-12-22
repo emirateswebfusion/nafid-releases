@@ -147,30 +147,34 @@ describe('Dot matrix bill formatter', () => {
     expect(parsed.dotMatrix?.modePosition).toBe('top');
   });
 
-  it('places Mode: at top below heading when modePosition is top without duplicating at bottom', () => {
+  it('places Payment Mode: at top below heading while keeping Paid: at bottom when modePosition is top', () => {
     const pages = generateDotMatrixPages(makeSampleReceipt(1), {
       paperPreset: '80col-half',
       modePosition: 'top',
     });
     const text = pages[0];
-    const modeMatches = text.match(/Mode: CASH/g) || [];
+    const modeMatches = text.match(/Payment Mode: CASH/g) || [];
     expect(modeMatches.length).toBe(1);
     const titleIdx = text.indexOf('TAX INVOICE');
-    const modeIdx = text.indexOf('Mode: CASH');
+    const modeIdx = text.indexOf('Payment Mode: CASH');
     const billNoIdx = text.indexOf('Bill No:');
+    const grandTotalIdx = text.indexOf('Grand Total:');
+    const paidIdx = text.indexOf('Paid: Rs.');
     expect(modeIdx).toBeGreaterThan(titleIdx);
     expect(modeIdx).toBeLessThan(billNoIdx);
+    expect(paidIdx).toBeGreaterThan(grandTotalIdx);
   });
 
-  it('places Mode: at bottom below Grand Total when modePosition is bottom', () => {
+  it('places Payment Mode: and Paid: at bottom below Grand Total when modePosition is bottom', () => {
     const pages = generateDotMatrixPages(makeSampleReceipt(1), {
       paperPreset: '80col-half',
       modePosition: 'bottom',
     });
     const text = pages[0];
-    const modeMatches = text.match(/Mode: CASH/g) || [];
+    const modeMatches = text.match(/Payment Mode: CASH/g) || [];
     expect(modeMatches.length).toBe(1);
-    expect(text.indexOf('Mode: CASH')).toBeGreaterThan(text.indexOf('Grand Total:'));
+    expect(text.indexOf('Payment Mode: CASH')).toBeGreaterThan(text.indexOf('Grand Total:'));
+    expect(text).toContain('Payment Mode: CASH  |  Paid: Rs.');
   });
 
   it('prints columns in exact order with Total row sums and blank Rate/Unit/Disc%', () => {
