@@ -1,3 +1,11 @@
+# Nafid POS v2.2.116
+
+## What's New
+
+- **Billing Salesman Placement & Control Alignment**: Moved `SalesmanSelectRow` from the billing totals panel into `BillingCustomerDetails` and aligned control heights across customer details, salesman selection, and printing settings (`BillingCustomerDetails.tsx`, `BillingTotalsPanel.tsx`, `SalesmanSelectRow.tsx`, `PrintingSettingsTab.tsx`; PR #164).
+
+**Download:** [Nafid-Setup-2.2.116.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.116/Nafid-Setup-2.2.116.exe)
+
 # Nafid POS v2.2.115
 
 ## What's New
