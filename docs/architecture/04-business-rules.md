@@ -121,6 +121,10 @@ See [data access](03-data-access.md#saved-invoice-line-order). Tests: `invoiceIt
   `transaction_date DESC, created_at DESC, ledger_id DESC` to match `recalcStaffLedgerBalances`. Billing checkout
   (`findMatchingParty`) resolves staff balances from `allStaffList` (negated to receivable convention) and reloads
   `allStaffList` on `checkout:completed`.
+- BoS-to-GST conversion (`bosConversionService.convertBosToGst`, `syncInvoiceCreditLedger`): converting a credit BoS
+  invoice to GST atomically retires the superseded BoS ledger rows (`converted_to_invoice_id`) and posts only the
+  converted GST copy (`converted_from_invoice_number`); `findInvoicesByReferenceNumber` and `findPartyLedger` exclude
+  and clean up superseded BoS bills so backfill never creates duplicate entries.
 - Per-bill outstanding (`customerCreditService.computeCustomerCreditStatusSync`): a bill owes its credit portion less
   later payments referencing it and less checkout rows beyond what the bill shows as paid; other payments, return
   credits and overpayments go to the oldest open bills. The per-bill outstanding adds up to the balance. Customer invoice details show this computed `outstanding_amount` (including zero), not the original checkout balance snapshot.

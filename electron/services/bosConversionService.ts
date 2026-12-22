@@ -1,6 +1,7 @@
-import type { DomainAttributes, InvoiceItemRow, InvoiceRow, ProductRow, PurchaseBillItemRow, SeriesSetting, SettingRow } from './typesA.js';
+import type { CreditLedgerInvoice, DomainAttributes, InvoiceItemRow, InvoiceRow, ProductRow, PurchaseBillItemRow, SeriesSetting, SettingRow } from './typesA.js';
 import { getDb } from '../db/localDb.js';
 import { getGuaranteedNextInvoiceNumber, peekGuaranteedNextInvoiceNumber, requestServerInvoiceNumber } from './invoiceNumberService.js';
+import { syncInvoiceCreditLedger } from './partyLedgerService.js';
 import { isVatCountry, parseStoreCountry } from './storeCountryService.js';
 import crypto from 'node:crypto';
 import * as invoicesSql from '../db/statements/invoices.js';
@@ -739,6 +740,13 @@ export async function convertBosToGst(payload: {
 
           // 3. Mark the BoS as superseded
           invoicesSql.updateInvoiceConvertedToInvoiceIdAndConvertedToInvoiceNumber(db).run(newInvoiceId, newInvoiceNumber, invoice_id);
+
+          // 4. Retire the superseded BoS ledger entry and post the converted GST ledger entry
+          syncInvoiceCreditLedger(db, freshInv as unknown as CreditLedgerInvoice, true);
+          const convertedInv = invoicesSql.findInvoicesByInvoiceId2(db).get(newInvoiceId) as InvoiceRow | undefined;
+          if (convertedInv) {
+            syncInvoiceCreditLedger(db, convertedInv as unknown as CreditLedgerInvoice);
+          }
 
           return {
             old_number: oldInvoiceNumber,

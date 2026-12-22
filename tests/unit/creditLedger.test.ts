@@ -15,7 +15,7 @@ vi.mock('../../electron/whatsapp/shopClosingReportService', () => ({ sendShopClo
 vi.mock('../../electron/db/localDb', () => ({ getDb: () => state.db }));
 vi.mock('../../electron/services/cashDrawerService', () => ({ getCashAmountFromInvoice: () => 0, adjustPaymentSourcesForInvoice: vi.fn(), syncPaymentSourcesForInvoice: vi.fn(), adjustCashDrawerForInvoice: vi.fn(), getOpenCashDrawer: () => null, reconcileCashDrawer: vi.fn(), autoCloseOverdueDrawers: vi.fn(), deduplicateAndGetOpenDrawer: () => null }));
 vi.mock('../../electron/services/cashRegisterLedgerService', () => ({ recordLedgerCashEntry: vi.fn() }));
-vi.mock('../../electron/services/invoiceNumberService', () => ({ getOrInitTerminalCode: () => 'POS1', getGuaranteedNextInvoiceNumber: () => ({ invoiceNumber: `AUTO-${++state.tick}` }) }));
+vi.mock('../../electron/services/invoiceNumberService', () => ({ getOrInitTerminalCode: () => 'POS1', getGuaranteedNextInvoiceNumber: () => ({ invoiceNumber: `AUTO-${++state.tick}` }), peekGuaranteedNextInvoiceNumber: () => ({ counter: state.tick + 1 }), requestServerInvoiceNumber: async () => ({ success: false }) }));
 vi.mock('../../electron/services/storeTime', () => {
   const stamp = () => new Date(Date.UTC(2026, 9, 27, 4, 0, 0) + (++state.tick) * 60_000).toISOString();
   return { localTimestamp: stamp, localDate: () => '2026-10-27', getStoreTimezoneSetting: () => 'Asia/Kolkata', parseCleanDate: (d: string) => d };
@@ -28,7 +28,8 @@ import { m017HistoricalCreditNotes } from '../../electron/db/migrations/017-hist
 import { createReturn, deleteReturn, settleReturnInvoice } from '../../electron/services/returnsService';
 import { addPartyLedgerEntry, getParties, getPartyLedger } from '../../electron/services/partiesService';
 import { computeCustomerCreditStatusSync } from '../../electron/services/customerCreditService';
-import { recalcPartyBalances, resetBackfillThrottle } from '../../electron/services/partyLedgerService';
+import { backfillCreditInvoices, recalcPartyBalances, resetBackfillThrottle } from '../../electron/services/partyLedgerService';
+import { convertBosToGst } from '../../electron/services/bosConversionService';
 
 let raw: DatabaseSync;
 beforeEach(() => {
@@ -404,4 +405,27 @@ it('posts an unlinked historical credit note on its document date exactly once',
   expect(raw.prepare('SELECT transaction_date,debit_amount FROM party_ledger WHERE reference_number=? AND is_deleted=0').get(payload.return_number)).toMatchObject({transaction_date:payload.return_date,debit_amount:1350});
   expect(createReturn(payload).success).toBe(false);
   expect(raw.prepare('SELECT COUNT(*) n FROM returns WHERE return_id=?').get('historical')).toEqual({n:1});
+});
+
+it('retires the superseded BoS ledger entry when converting a credit BoS bill to GST', async () => {
+  raw.prepare(`INSERT INTO products (product_id, tenant_id, name, base_price, is_gst_applicable, tax_rate_percent, current_stock) VALUES ('prod-gst', ?, 'Widget', 830, 1, 0, 10)`).run(SHOP);
+  bill('M8DG-1315', { name: 'AMEEN', phone: '7994791603' }, 830, { method: 'CREDIT' }, {
+    invoice_type: 'BILL_OF_SUPPLY',
+    items: [{ item_id: crypto.randomUUID(), product_id: 'prod-gst', name: 'Widget', quantity: 1, unit_price: 830, tax_amount: 0, total: 830 }],
+  });
+
+  const conv = await convertBosToGst({ invoice_ids: [id('M8DG-1315')], tenant_id: SHOP, user_id: 'u' });
+  expect(conv.success).toBe(true);
+  expect(conv.results?.[0]?.success).toBe(true);
+
+  // Backfill must not re-post the superseded BoS bill alongside the converted GST bill.
+  resetBackfillThrottle();
+  backfillCreditInvoices(state.db);
+
+  const party = raw.prepare(`SELECT party_id, balance FROM parties WHERE tenant_id = ? AND name = 'AMEEN'`).get(SHOP) as { party_id: string; balance: number };
+  expect(party.balance).toBe(830);
+  const activeRows = raw.prepare(`SELECT reference_number, credit_amount FROM party_ledger WHERE party_id = ? AND COALESCE(is_deleted, 0) = 0`).all(party.party_id) as Array<{ reference_number: string; credit_amount: number }>;
+  expect(activeRows).toHaveLength(1);
+  expect(activeRows[0].reference_number).toBe(conv.results?.[0]?.new_number);
+  expect(activeRows[0].credit_amount).toBe(830);
 });

@@ -223,10 +223,10 @@ export function syncInvoiceCreditLedger(
     const existingEntries = (partyLedgerSql.findInvoiceLedgerEntries(db).all({ tenant: tenantId, inv: invoiceNumber }) as PartyLedgerRow[])
       .filter((row) => !othersRows.has(row.ledger_id));
 
-    // ── 1. DELETION ─────────────────────────────────────────────────────────
-    if (isDelete) {
+    // ── 1. DELETION (or superseded BoS) ─────────────────────────────────────
+    if (isDelete || invoice.converted_to_invoice_id) {
       retireEntries(db, existingEntries);
-      setInvoiceReturnCreditUse(db, tenantId, invoiceNumber, false);
+      if (isDelete) setInvoiceReturnCreditUse(db, tenantId, invoiceNumber, false);
 
       // Also clean up any staff ledger entries for this invoice
       const staffTxToDelete = partyLedgerSql.findStaffTransactionsByReferenceNumberAndType(db).all(tenantId, invoiceNumber) as StaffTransactionRow[];
@@ -236,6 +236,21 @@ export function syncInvoiceCreditLedger(
         recalcStaffLedgerBalances(db, tenantId, stx.staff_id);
       }
       return;
+    }
+
+    // If this is a converted GST invoice, retire any active ledger entries from the superseded BoS bill.
+    if (invoice.converted_from_invoice_number) {
+      const bosInvNum = String(invoice.converted_from_invoice_number).trim();
+      if (bosInvNum && bosInvNum !== invoiceNumber) {
+        const bosEntries = partyLedgerSql.findInvoiceLedgerEntries(db).all({ tenant: tenantId, inv: bosInvNum }) as PartyLedgerRow[];
+        retireEntries(db, bosEntries);
+        const bosStaffTx = partyLedgerSql.findStaffTransactionsByReferenceNumberAndType(db).all(tenantId, bosInvNum) as StaffTransactionRow[];
+        for (const stx of bosStaffTx) {
+          partyLedgerSql.deleteStaffLedgerByTransactionId(db).run(stx.transaction_id);
+          partyLedgerSql.deleteStaffTransactionByTransactionId(db).run(stx.transaction_id);
+          recalcStaffLedgerBalances(db, tenantId, stx.staff_id);
+        }
+      }
     }
 
     // ── 2. PAYMENT SPLIT ────────────────────────────────────────────────────
