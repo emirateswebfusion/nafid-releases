@@ -6,7 +6,7 @@ import { useAuthStore } from '../../../../store/authStore';
 import { useCartStore } from '../../../../store/cartStore';
 
 /**
- * Compact salesman selector displayed in the billing totals panel.
+ * Compact salesman selector displayed inline with the customer details fields.
  * Separate from the logged-in billing staff (`Staff:`): populates `sales_staff_id`
  * on saved invoices and `Salesman: Name; Phone` on printed dot-matrix bills.
  */
@@ -36,16 +36,13 @@ export const SalesmanSelectRow: React.FC = () => {
   if (staffList.length === 0) return null;
 
   return (
-    <div className="flex items-center justify-between gap-2 px-1 pt-1.5">
-      <label
-        htmlFor="billing-salesman-select"
-        className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider shrink-0"
-      >
-        <UserCheck className="w-3.5 h-3.5" />
-        <span>Salesman</span>
-      </label>
+    <div className="relative shrink-0 w-44 sm:w-52">
+      <label htmlFor="billing-salesman-select" className="sr-only">Salesman</label>
+      <UserCheck aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-600 dark:text-slate-400 pointer-events-none" />
       <select
         id="billing-salesman-select"
+        name="salesman"
+        title="Select Salesman (separate from billing Staff)"
         value={salesStaffId || ''}
         onChange={(e) => {
           const id = e.target.value;
@@ -58,9 +55,9 @@ export const SalesmanSelectRow: React.FC = () => {
             setSalesStaff(found.staff_id, found.name, found.phone || null);
           }
         }}
-        className="max-w-[65%] w-full bg-background/80 border border-border/70 rounded-lg px-2 py-1 text-xs font-semibold text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 cursor-pointer"
+        className="w-full min-h-[38px] h-[38px] pl-9 pr-3 py-2 bg-background border border-border rounded-lg text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:border-primary transition-all duration-300 cursor-pointer"
       >
-        <option value="">-- None --</option>
+        <option value="">Salesman: None</option>
         {staffList.map((s) => (
           <option key={s.staff_id} value={s.staff_id}>
             {s.name}{s.phone ? ` (${s.phone})` : ''}

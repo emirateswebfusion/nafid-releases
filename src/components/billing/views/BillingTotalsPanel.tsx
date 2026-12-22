@@ -10,7 +10,6 @@ import type { BillingUIConfig } from '../../../store/billingUIStore';
 import { DeductionEditor } from './DeductionEditor';
 import { TotalsActionButtons } from './totals/TotalsActionButtons';
 import { GrandTotalSection } from './totals/GrandTotalSection';
-import { SalesmanSelectRow } from './totals/SalesmanSelectRow';
 import { totalReturnLines } from '../../../utils/pricing/returnPricing';
 import { DiscountRow } from './totals/DiscountRow';
 
@@ -304,9 +303,6 @@ export const BillingTotalsPanel: React.FC<BillingTotalsPanelProps> = ({
         />
 
 
-
-        {/* Salesman selector (separate from billing Staff) */}
-        {!isReturnMode && !isScrapMode && <SalesmanSelectRow />}
 
         {/* Action buttons (Dynamic responsive scaling based on desktop screen size) */}
         <TotalsActionButtons

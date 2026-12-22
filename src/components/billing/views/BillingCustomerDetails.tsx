@@ -10,6 +10,7 @@ import { CustomerOutstandingBadge } from '../ui/CustomerOutstandingBadge';
 import { Select } from '../../ui/Select';
 import { MRP_TIER_ID } from '../../../utils/pricing/pricingTierHelper';
 import { SingleDatePicker } from '../../ui/SingleDatePicker';
+import { SalesmanSelectRow } from './totals/SalesmanSelectRow';
 import { isUaeStore, isVatStore, UAE_EMIRATES, getStoreProfile } from '../../../utils/localization/storeProfile';
 import { INDIAN_STATES } from '../BillingConstants';
 import type { PaymentMethod, SplitDetails, Tab } from '../../../store/tabStore';
@@ -88,7 +89,7 @@ export function BillingCustomerDetails({ activeTab, canOverrideTier, customerAdd
             }}
             onKeyDown={handleCustomerNameKeyDown}
             className={clsx(
-              'w-full pl-9 pr-3 py-2 bg-background border rounded-lg text-sm text-foreground font-semibold placeholder:font-normal placeholder:text-muted-foreground/60 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all duration-300',
+              'w-full h-[38px] pl-9 pr-3 py-2 bg-background border rounded-lg text-sm text-foreground font-semibold placeholder:font-normal placeholder:text-muted-foreground/60 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all duration-300',
               paymentMethod === 'CREDIT'
                 ? 'border-amber-400 bg-amber-500/5 dark:bg-amber-950/30 dark:border-amber-500/60 focus:ring-amber-500/30 focus:border-amber-500'
                 : (isB2B && !isQuotationMode && !isReturnMode && !isScrapMode && !customerName.trim())
@@ -178,7 +179,7 @@ export function BillingCustomerDetails({ activeTab, canOverrideTier, customerAdd
             }}
             onKeyDown={handleCustomerPhoneKeyDown}
             className={clsx(
-              'w-full pl-9 pr-3 py-2 bg-background border rounded-lg text-sm text-foreground font-semibold placeholder:font-normal placeholder:text-muted-foreground/60 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all duration-300',
+              'w-full h-[38px] pl-9 pr-3 py-2 bg-background border rounded-lg text-sm text-foreground font-semibold placeholder:font-normal placeholder:text-muted-foreground/60 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all duration-300',
               paymentMethod === 'CREDIT'
                 ? 'border-amber-400 bg-amber-500/5 dark:bg-amber-950/30 dark:border-amber-500/60 focus:ring-amber-500/30 focus:border-amber-500'
                 : (isB2B && !isQuotationMode && !isReturnMode && !isScrapMode && !customerPhone.trim())
@@ -329,7 +330,7 @@ export function BillingCustomerDetails({ activeTab, canOverrideTier, customerAdd
             onChange={e => updateActiveTab({ customerAddress: e.target.value })}
             onKeyDown={handleCustomerAddressKeyDown}
             className={clsx(
-              'w-full pl-9 pr-3 py-2 bg-background border rounded-lg text-sm text-foreground font-semibold placeholder:font-normal placeholder:text-muted-foreground/60 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all duration-300',
+              'w-full h-[38px] pl-9 pr-3 py-2 bg-background border rounded-lg text-sm text-foreground font-semibold placeholder:font-normal placeholder:text-muted-foreground/60 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all duration-300',
               (isB2B && !isQuotationMode && !isReturnMode && !isScrapMode && !customerAddress.trim())
                 ? 'border-rose-400 dark:border-rose-700 focus:ring-rose-500/20 focus:border-rose-500'
                 : 'border-border focus:ring-primary/20 focus:border-primary'
@@ -340,7 +341,7 @@ export function BillingCustomerDetails({ activeTab, canOverrideTier, customerAdd
           <div className="flex items-center gap-1.5 shrink-0">
             <Select
               size="sm"
-              triggerClassName="h-auto py-2"
+              triggerClassName="h-[38px] py-2"
               className="w-40 sm:w-44"
               value={selectedTierId}
               onChange={v => { if (canOverrideTier) handlePricingTierChange(v); }}
@@ -360,11 +361,13 @@ export function BillingCustomerDetails({ activeTab, canOverrideTier, customerAdd
             )}
           </div>
         )}
+        {!isReturnMode && !isScrapMode && <SalesmanSelectRow />}
         <SingleDatePicker
           value={activeTab?.billDate}
           onChange={val => updateActiveTab({ billDate: val })}
           isEditing={Boolean(editingActive)}
           align="right"
+          triggerClassName="h-[38px] py-2"
         />
       </div>
       <div className="flex items-center gap-2 flex-wrap mt-2">
