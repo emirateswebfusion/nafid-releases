@@ -1,3 +1,13 @@
+# Nafid POS v2.2.115
+
+## What's New
+
+- **Dot Matrix Bill Layout & Qty Formatting**: Adjusted 12 CPI dot matrix tractor-feed width to 84 columns, removed duplicate unit labels from the Qty column, kept the `Paid` amount at the bottom of the bill, and renamed `Mode` to `Payment Mode` (`dotMatrixConfig.ts`, `dotMatrixFormatter.ts`, `PrintingSettingsTab.tsx`; PR #161, PR #163).
+- **BoS-to-GST Ledger Deduplication**: Prevented duplicate party ledger entries when converting Bill of Supply invoices to GST (`bosConversionService.ts`, `partyLedgerService.ts`, `partyLedger.ts`; PR #162).
+- **Staff Administration Heading**: Simplified the staff management screen heading to `Staff Administration` (`StaffManager.tsx`; PR #160).
+
+**Download:** [Nafid-Setup-2.2.115.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.115/Nafid-Setup-2.2.115.exe)
+
 # Nafid POS v2.2.114
 
 ## What's New
