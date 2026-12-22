@@ -192,7 +192,7 @@ export function LedgerEntries({
                       return method ? (
                         <span className="inline-flex items-center gap-1 bg-muted/60 px-2 py-0.5 rounded text-[11px] border border-border/40">
                           <PaymentMethodIcon method={method} />
-                          {method === 'CASH' ? 'Cash' : method === 'BANK_TRANSFER' ? 'Bank' : method === 'UPI' ? 'UPI' : method === 'CARD' ? 'Card' : method === 'CHEQUE' ? 'Cheque' : method === 'PURCHASE' ? 'Purchase' : method === 'SALARY_ADJUSTMENT' ? 'Salary Adj.' : 'Other'}
+                          {method === 'CASH' ? 'Cash' : method === 'BANK_TRANSFER' ? 'Bank' : method === 'UPI' ? 'UPI' : method === 'CARD' ? 'Card' : method === 'CHEQUE' ? 'Cheque' : method === 'PURCHASE' ? 'Purchase' : 'Other'}
                         </span>
                       ) : (
                         <span>—</span>
@@ -265,7 +265,6 @@ export function LedgerEntries({
                               reference_number: entry.reference_number || '',
                               balance_type: (entry.balance_type === 'ESTIMATE' ? 'ESTIMATE' : 'GST'),
                               payment_method: (entry.payment_method as import('../../hooks/usePartyManagerState').PartyManagerState['txForm']['payment_method']) || 'CASH',
-                              salary_staff_id: '',
                               send_whatsapp: false,
                             });
                             setView('tx_form');

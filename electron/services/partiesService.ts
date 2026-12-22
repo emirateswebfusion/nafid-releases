@@ -3,8 +3,6 @@ import { recordLedgerCashEntry } from './cashRegisterLedgerService.js';
 import { syncLedgerPaymentAccount } from './ledgerPaymentAccounts.js';
 import { getDb } from '../db/localDb.js';
 import { backfillCreditInvoices, reconcileAllPartyBalances, recalcPartyBalances } from './partyLedgerService.js';
-import { deterministicUUID } from '../utils/ids.js';
-import { postStaffSalaryDeduction, removeStaffSalaryDeduction } from './staffService.js';
 import { postOpeningBalance } from './partyOpeningBalance.js';
 import { localTimestamp } from './storeTime.js';
 import * as partiesSql from '../db/statements/parties.js';
@@ -470,22 +468,12 @@ export function addPartyLedgerEntry(entry: PartyLedgerEntryInput) {
       const balanceType = entry.balance_type === 'ESTIMATE' ? 'ESTIMATE' : 'GST';
       const paymentMethod = entry.payment_method || null;
       const newBalance = currentBalance + creditAmount - debitAmount;
-      const txDate = entry.transaction_date || new Date().toISOString();
-
-      if (paymentMethod === 'SALARY_ADJUSTMENT') {
-        if (entry.transaction_type !== 'DEBIT') {
-          return { success: false, error: 'Salary adjustment is only supported for received/deduction entries' };
-        }
-        if (!entry.salary_staff_id) {
-          return { success: false, error: 'Please select a staff member for salary adjustment' };
-        }
-      }
 
       partiesSql.insertPartyLedger3(db).run(
         entry.ledger_id,
         entry.party_id,
         entry.tenant_id,
-        txDate,
+        entry.transaction_date || new Date().toISOString(),
         entry.description,
         creditAmount,
         debitAmount,
@@ -497,22 +485,6 @@ export function addPartyLedgerEntry(entry: PartyLedgerEntryInput) {
         entry.created_by_name || null
       );
 
-      if (paymentMethod === 'SALARY_ADJUSTMENT' && entry.salary_staff_id) {
-        const tenantKey = entry.tenant_id || 'global';
-        postStaffSalaryDeduction(db, {
-          tenant_id: tenantKey,
-          staff_id: entry.salary_staff_id,
-          tx_id: deterministicUUID(`party_salary_adj:${tenantKey}:${entry.ledger_id}`),
-          ledger_id: deterministicUUID(`party_salary_adj_ledger:${tenantKey}:${entry.ledger_id}`),
-          amount: parsedAmount,
-          reference_number: entry.reference_number || null,
-          notes: `Settled ${party.name}${entry.description ? ` (${entry.description})` : ''}`,
-          transaction_date: txDate,
-          user_id: entry.created_by || null,
-          user_name: entry.created_by_name || null,
-        });
-      }
-
       if (!entry.skip_cash_drawer) {
         recordLedgerCashEntry(db, entry.tenant_id || 'global', entry.ledger_id);
       }
@@ -523,7 +495,7 @@ export function addPartyLedgerEntry(entry: PartyLedgerEntryInput) {
     })();
   } catch (error) {
     console.error('[db:addPartyLedgerEntry]', error);
-    return { success: false, error: error instanceof Error ? error.message : 'Operation failed' };
+    return { success: false, error: 'Operation failed' };
   }
 }
 
@@ -585,10 +557,6 @@ export function deletePartyLedgerEntry({ ledger_id, party_id }: { ledger_id: str
     if (!existing) return { success: false, error: 'Ledger entry not found for this party' };
     partiesSql.updatePartyLedgerIsDeletedIsDeleted2(db).run(ledger_id, party_id);
     partiesSql.deleteCashTransactionByPartyLedgerId(db).run(ledger_id);
-    if (existing.payment_method === 'SALARY_ADJUSTMENT') {
-      const tenantKey = existing.tenant_id || 'global';
-      removeStaffSalaryDeduction(db, tenantKey, deterministicUUID(`party_salary_adj:${tenantKey}:${ledger_id}`));
-    }
     syncLedgerPaymentAccount(db, ledger_id, party_id);
 
     // Recalculate running balance

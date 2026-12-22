@@ -191,7 +191,6 @@ export interface PartyLedgerEntryInput {
   created_by?: string | null;
   created_by_name?: string | null;
   skip_cash_drawer?: boolean;
-  salary_staff_id?: string | null;
 }
 
 export interface PartyLedgerBalanceRow {

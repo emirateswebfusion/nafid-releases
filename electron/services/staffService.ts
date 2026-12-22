@@ -295,48 +295,6 @@ export function recalcStaffLedgerBalances(dbInstance: ServiceDb | null | undefin
   }
 }
 
-/** Post a salary deduction to staff_transactions + staff_ledger inside an existing transaction (e.g. from party ledger settlement). */
-export function postStaffSalaryDeduction(
-  db: ServiceDb,
-  params: {
-    tenant_id: string;
-    staff_id: string;
-    tx_id: string;
-    ledger_id: string;
-    amount: number;
-    reference_number?: string | null;
-    notes?: string | null;
-    transaction_date: string;
-    user_id?: string | null;
-    user_name?: string | null;
-  }
-) {
-  const staff = staffSql.findStaffByStaffIdStaffIdAndName(db).get(params.staff_id, params.tenant_id) as StaffRow | undefined;
-  if (!staff) throw new Error('Selected staff member not found');
-
-  const now = toIsoTimestamp(new Date());
-  const desc = `Salary Adjustment${params.notes ? ': ' + params.notes : ''}`;
-  staffSql.insertStaffTransaction(db).run(
-    params.tx_id, params.tenant_id, params.staff_id, 'DEDUCTION', params.amount, 'SALARY_ADJUSTMENT',
-    null, null, params.reference_number || null, params.notes || null,
-    params.user_id || null, params.user_name || null, params.transaction_date, now, now
-  );
-  staffSql.insertStaffLedger(db).run(
-    params.ledger_id, params.tenant_id, params.staff_id, params.tx_id, params.transaction_date,
-    desc, 0, params.amount, 0, 'DEDUCTION', params.user_id || null, now
-  );
-  recalcStaffLedgerBalances(db, params.tenant_id, params.staff_id);
-}
-
-/** Remove a linked salary deduction from staff_transactions + staff_ledger inside an existing transaction. */
-export function removeStaffSalaryDeduction(db: ServiceDb, tenantId: string, txId: string) {
-  const existing = staffSql.findOneStaffTransactionByTransactionId(db).get(tenantId, txId) as { transaction_id: string; staff_id: string } | undefined;
-  if (!existing) return;
-  staffSql.deleteStaffLedgerByTransactionId(db).run(tenantId, txId);
-  staffSql.deleteStaffTransactionByTransactionId(db).run(tenantId, txId);
-  recalcStaffLedgerBalances(db, tenantId, existing.staff_id);
-}
-
 /** IPC `db:getStaffAttendance` */
 export function getStaffAttendance(params: { tenant_id: string; staff_id?: string; date?: string; month?: string }) {
   const db = getDb();
