@@ -71,11 +71,12 @@ function formatQtyTotal(qty: number): string {
   return Number.isInteger(qty) ? String(qty) : qty.toFixed(2).replace(/\.?0+$/, '');
 }
 
-function formatModeText(data: ReceiptData, curr: string): string {
-  const payParts: string[] = [];
-  if (data.paymentMethod) payParts.push(`Mode: ${data.paymentMethod}`);
-  if (data.receivedAmount !== undefined) payParts.push(`Paid: ${curr} ${data.receivedAmount.toFixed(2)}`);
-  return payParts.join('  |  ');
+function formatPaymentModeText(data: ReceiptData): string {
+  return data.paymentMethod ? `Payment Mode: ${data.paymentMethod}` : '';
+}
+
+function formatPaidText(data: ReceiptData, curr: string): string {
+  return data.receivedAmount !== undefined ? `Paid: ${curr} ${data.receivedAmount.toFixed(2)}` : '';
 }
 
 interface ColumnDef {
@@ -135,7 +136,8 @@ export function generateDotMatrixPages(
   const dSep = '='.repeat(cols);
   const showWideGstCols = cols >= 120 && isGst;
   const layout = getColumnLayout(cols, showWideGstCols);
-  const modeText = formatModeText(data, curr);
+  const paymentModeText = formatPaymentModeText(data);
+  const paidText = formatPaidText(data, curr);
   const modeAtTop = cfg.modePosition === 'top';
 
   const formatRow = (values: {
@@ -194,8 +196,8 @@ export function generateDotMatrixPages(
     lines.push(dSep);
     const titleText = continuationPage ? `${docTitle} (Cont. Page ${continuationPage})` : docTitle;
     lines.push(`[[BOLD:${center(titleText, cols)}]]`);
-    if (modeAtTop && modeText && !continuationPage) {
-      lines.push(center(modeText, cols));
+    if (modeAtTop && paymentModeText && !continuationPage) {
+      lines.push(center(paymentModeText, cols));
     }
     lines.push(sep);
 
@@ -383,9 +385,12 @@ export function generateDotMatrixPages(
   }
   footerLines.push(dSep);
 
-  // Payment mode at bottom only when modePosition is 'bottom'
-  if (!modeAtTop && modeText) {
-    footerLines.push(modeText);
+  // Keep Paid Amount at the bottom; include Payment Mode at bottom only when modePosition is 'bottom'.
+  const bottomPayLine = modeAtTop
+    ? paidText
+    : [paymentModeText, paidText].filter(Boolean).join('  |  ');
+  if (bottomPayLine) {
+    footerLines.push(bottomPayLine);
   }
 
   if (bs.instructions) {

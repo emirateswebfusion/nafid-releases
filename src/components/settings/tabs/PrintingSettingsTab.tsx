@@ -203,7 +203,7 @@ export const PrintingSettingsTab: React.FC<PrintingSettingsTabProps> = ({
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-border/40">
                       <div className="p-3 rounded-xl border border-border/60 bg-background/60">
-                        <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">Mode: Line Position</label>
+                        <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">Payment Mode Position</label>
                         <select
                           value={dotMatrixConfig.modePosition || 'bottom'}
                           onChange={(e) => setDotMatrixConfig({ ...dotMatrixConfig, modePosition: e.target.value === 'top' ? 'top' : 'bottom' })}
