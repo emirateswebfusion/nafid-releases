@@ -1,3 +1,11 @@
+# Nafid POS v2.2.117
+
+## What's New
+
+- **Cash Register Payment Method Selector**: Added a payment method selector to the cash register entry modal (`CashTransactionModal.tsx`, `useCashDrawerActions.ts`, `cashierService.ts`, `CashRegisterPanel.tsx`, `CashierSettlement.tsx`), allowing cash register inflows and outflows to record and persist their payment method (PR #165).
+
+**Download:** [Nafid-Setup-2.2.117.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.117/Nafid-Setup-2.2.117.exe)
+
 # Nafid POS v2.2.116
 
 ## What's New
