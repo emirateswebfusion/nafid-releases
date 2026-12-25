@@ -95,6 +95,7 @@ export function CashierSettlement({ onClose, isRestricted }: CashierSettlementPr
   const [txnSubmitting, setTxnSubmitting] = useState(false);
   const [txnPartyId, setTxnPartyId] = useState('');
   const [txnPartyName, setTxnPartyName] = useState('');
+  const [txnPaymentMethod, setTxnPaymentMethod] = useState<string>('CASH');
   const [partySearch, setPartySearch] = useState('');
   const [customCategories, setCustomCategories] = useState<CashCategoryRow[]>([]);
   const [showAddCatForm, setShowAddCatForm] = useState(false);
@@ -420,8 +421,8 @@ export function CashierSettlement({ onClose, isRestricted }: CashierSettlementPr
     loadDaySettlements, reopenConfirmDrawer, setAlertDialog, setCloseResult, setCloseSubmitting,
     setDeleteConfirmTx, setHistory, setIsDeletingTx, setIsReopeningDrawer, setNewCatName, setPartySearch,
     setReopenConfirmDrawer, setShowAddCatForm, setShowTxnModal, setTxnAmt, setTxnCat, setTxnError, setTxnNote,
-    setTxnPartyId, setTxnPartyName, setTxnSubmitting, tenantId, txnAmt, txnCat, txnNote, txnPartyId,
-    txnPartyName, txnType, userId, userName,
+    setTxnPartyId, setTxnPartyName, setTxnPaymentMethod, setTxnSubmitting, tenantId, txnAmt, txnCat, txnNote, txnPartyId,
+    txnPartyName, txnPaymentMethod, txnType, userId, userName,
   });
 
   const drawerOpen   = drawer?.status === 'OPEN';
@@ -594,7 +595,7 @@ export function CashierSettlement({ onClose, isRestricted }: CashierSettlementPr
           setCustomCategories={setCustomCategories} setExpandedTxId={setExpandedTxId} setNewCatName={setNewCatName}
           setParties={setParties} setPartySearch={setPartySearch} setShowAddCatForm={setShowAddCatForm}
           setShowTxnModal={setShowTxnModal} setTxnAmt={setTxnAmt} setTxnCat={setTxnCat} setTxnNote={setTxnNote}
-          setTxnPartyId={setTxnPartyId} setTxnPartyName={setTxnPartyName} showSettlement={showSettlement}
+          setTxnPartyId={setTxnPartyId} setTxnPartyName={setTxnPartyName} setTxnPaymentMethod={setTxnPaymentMethod} showSettlement={showSettlement}
           tenantId={tenantId} totalIn={totalIn} totalOut={totalOut} transactions={transactions}
         />
         )}
@@ -682,9 +683,9 @@ export function CashierSettlement({ onClose, isRestricted }: CashierSettlementPr
           setAddingCat={setAddingCat} setCustomCategories={setCustomCategories} setNewCatName={setNewCatName}
           setPartySearch={setPartySearch} setShowAddCatForm={setShowAddCatForm} setShowTxnModal={setShowTxnModal}
           setTxnAmt={setTxnAmt} setTxnCat={setTxnCat} setTxnError={setTxnError} setTxnNote={setTxnNote}
-          setTxnPartyId={setTxnPartyId} setTxnPartyName={setTxnPartyName} setTxnType={setTxnType}
+          setTxnPartyId={setTxnPartyId} setTxnPartyName={setTxnPartyName} setTxnPaymentMethod={setTxnPaymentMethod} setTxnType={setTxnType}
           showAddCatForm={showAddCatForm} tenantId={tenantId} txnAmt={txnAmt} txnCat={txnCat} txnError={txnError}
-          txnNote={txnNote} txnPartyId={txnPartyId} txnPartyName={txnPartyName} txnSubmitting={txnSubmitting}
+          txnNote={txnNote} txnPartyId={txnPartyId} txnPartyName={txnPartyName} txnPaymentMethod={txnPaymentMethod} txnSubmitting={txnSubmitting}
           txnType={txnType}
         />
       )}

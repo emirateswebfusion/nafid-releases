@@ -258,39 +258,61 @@ export function settlePayment({ tenant_id, invoice_id, received_amount, discount
 }
 
 /** IPC `db:cashier:addTransaction` */
-export function addTransaction({ tenant_id, type, amount, category, notes, user_id, user_name, party }: {
+export function addTransaction({ tenant_id, type, amount, category, notes, user_id, user_name, party, payment_method }: {
   tenant_id: string; type: 'CASH_IN' | 'CASH_OUT'; amount: number; category?: string; notes?: string; user_id: string; user_name?: string;
-  party?: { party_id: string; ledger_id: string; description: string }
+  party?: { party_id: string; ledger_id: string; description: string };
+  payment_method?: string;
 }) {
   const db = getDb();
   if (!['CASH_IN', 'CASH_OUT'].includes(type)) return { success: false, error: 'Type must be CASH_IN or CASH_OUT' };
   if (!Number.isFinite(amount) || amount <= 0) return { success: false, error: 'Amount must be positive' };
+  const method = (payment_method || 'CASH').toUpperCase();
+  if (!['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'CHEQUE'].includes(method)) {
+    return { success: false, error: 'Invalid payment method' };
+  }
+  const isCash = method === 'CASH';
   
   try {
     const tx = db.transaction(() => {
       const date = localDate(new Date(), tenant_id);
       const drawer = getOpenCashDrawer(db, tenant_id, date);
-      if (!drawer) throw new Error('No open cash drawer for today. Set opening balance first.');
-      if (drawer.status !== 'OPEN') throw new Error('Cash register is closed for today. Entries are locked.');
+      if (isCash && !drawer) throw new Error('No open cash drawer for today. Set opening balance first.');
+      if (drawer && drawer.status !== 'OPEN') throw new Error('Cash register is closed for today. Entries are locked.');
       
       const transaction_id = crypto.randomUUID();
       const txDateIso = new Date().toISOString();
       if (party) {
         const result = addPartyLedgerEntry({
           ...party, tenant_id, amount, transaction_type: type === 'CASH_OUT' ? 'CREDIT' : 'DEBIT',
-          payment_method: 'CASH', reference_number: 'Cash Register', transaction_date: txDateIso,
+          payment_method: method, reference_number: 'Cash Register', transaction_date: txDateIso,
           created_by: user_id, created_by_name: user_name, skip_cash_drawer: true,
         });
         if (!result.success) throw new Error(result.error || 'Could not save party payment');
         category = `PARTY_LEDGER:${party.ledger_id}`;
       }
-      cashierSql.insertCashTransaction2(db).run(transaction_id, tenant_id, drawer.drawer_id, type, amount, category || null, notes || null, user_id, user_name || null, txDateIso);
-      
-      reconcileCashDrawer(db, tenant_id, drawer);
+
+      if (isCash && drawer) {
+        cashierSql.insertCashTransaction2(db).run(transaction_id, tenant_id, drawer.drawer_id, type, amount, category || null, notes || null, user_id, user_name || null, txDateIso);
+        reconcileCashDrawer(db, tenant_id, drawer);
+      } else if (!party && ['UPI', 'CARD', 'BANK_TRANSFER'].includes(method)) {
+        const sourceType = method === 'BANK_TRANSFER' ? 'BANK' : method;
+        const source = registerSql.findOnePaymentSourceByTypeAndIsEnabled(db).get(tenant_id, sourceType) as { source_id: string; current_balance: number } | undefined;
+        if (source) {
+          const country = getStoreCountrySetting(db, tenant_id);
+          const delta = type === 'CASH_IN' ? amount : -amount;
+          const newBalance = roundStoreMoney(Number(source.current_balance || 0) + delta, country);
+          registerSql.insertPaymentSourceTransaction(db).run(
+            transaction_id, tenant_id, source.source_id, type, roundStoreMoney(amount, country),
+            category || (type === 'CASH_IN' ? 'Cash Register In' : 'Cash Register Out'),
+            'Cash Register', notes || null, newBalance, user_id, user_name || null,
+          );
+          registerSql.updatePaymentSourceCurrentBalance(db).run(newBalance, source.source_id);
+        }
+      }
       
       cashierSql.insertCashierAuditLog(db).run(
-        crypto.randomUUID(), tenant_id, drawer.drawer_id, type,
-        JSON.stringify({ transaction_id, amount, category, notes }),
+        crypto.randomUUID(), tenant_id, drawer ? drawer.drawer_id : null, type,
+        JSON.stringify({ transaction_id, amount, category, notes, payment_method: method }),
         user_id, user_name || null
       );
     });
