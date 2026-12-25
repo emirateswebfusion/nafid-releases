@@ -26,6 +26,7 @@ export interface CashTransactionModalProps {
   setTxnNote: React.Dispatch<React.SetStateAction<string>>;
   setTxnPartyId: React.Dispatch<React.SetStateAction<string>>;
   setTxnPartyName: React.Dispatch<React.SetStateAction<string>>;
+  setTxnPaymentMethod: React.Dispatch<React.SetStateAction<string>>;
   setTxnType: React.Dispatch<React.SetStateAction<"CASH_IN" | "CASH_OUT">>;
   showAddCatForm: boolean;
   tenantId: string | null;
@@ -35,17 +36,27 @@ export interface CashTransactionModalProps {
   txnNote: string;
   txnPartyId: string;
   txnPartyName: string;
+  txnPaymentMethod: string;
   txnSubmitting: boolean;
   txnType: "CASH_IN" | "CASH_OUT";
 }
+
+const TXN_PAYMENT_METHODS = [
+  { value: 'CASH', label: 'Cash' },
+  { value: 'UPI', label: 'UPI' },
+  { value: 'CARD', label: 'Card' },
+  { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+  { value: 'CHEQUE', label: 'Cheque' },
+];
 
 /** Add a cash-in / cash-out transaction with a category (and add a new category). */
 export function CashTransactionModal({
   addingCat, customCategories, handleAddTransaction, handleFormKeyDown, newCatName, parties, partySearch,
   setAddingCat, setCustomCategories, setNewCatName, setPartySearch, setShowAddCatForm, setShowTxnModal, setTxnAmt,
-  setTxnCat, setTxnError, setTxnNote, setTxnPartyId, setTxnPartyName, setTxnType, showAddCatForm, tenantId, txnAmt,
-  txnCat, txnError, txnNote, txnPartyId, txnPartyName, txnSubmitting, txnType,
+  setTxnCat, setTxnError, setTxnNote, setTxnPartyId, setTxnPartyName, setTxnPaymentMethod, setTxnType, showAddCatForm, tenantId, txnAmt,
+  txnCat, txnError, txnNote, txnPartyId, txnPartyName, txnPaymentMethod, txnSubmitting, txnType,
 }: CashTransactionModalProps) {
+  const isCash = txnPaymentMethod === 'CASH';
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -53,7 +64,7 @@ export function CashTransactionModal({
       onClick={() => {
         if (!txnSubmitting) {
           setShowTxnModal(false); setTxnAmt(0); setTxnCat(''); setTxnNote('');
-          setTxnPartyId(''); setTxnPartyName(''); setPartySearch('');
+          setTxnPartyId(''); setTxnPartyName(''); setPartySearch(''); setTxnPaymentMethod('CASH');
           setShowAddCatForm(false); setNewCatName(''); setTxnError('');
         }
       }}
@@ -79,7 +90,7 @@ export function CashTransactionModal({
               }
             </div>
             <h2 className="text-base font-extrabold text-foreground">
-              {txnType === 'CASH_IN' ? 'Record Cash In' : 'Record Expense'}
+              {txnType === 'CASH_IN' ? (isCash ? 'Record Cash In' : 'Record Money In') : 'Record Expense'}
             </h2>
           </div>
         </div>
@@ -100,7 +111,7 @@ export function CashTransactionModal({
                 txnType === 'CASH_IN' ? 'bg-emerald-500 text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <TrendingUp className="w-3.5 h-3.5" /> Cash In
+              <TrendingUp className="w-3.5 h-3.5" /> {isCash ? 'Cash In' : 'Money In'}
             </button>
             <button
               onClick={() => setTxnType('CASH_OUT')}
@@ -131,6 +142,22 @@ export function CashTransactionModal({
                 step="any" min="0" placeholder="Enter amount" autoFocus
               />
             </div>
+          </div>
+
+          {/* Payment Method */}
+          <div>
+            <label className="text-xs font-black text-muted-foreground uppercase tracking-wider block mb-1.5">Payment Method</label>
+            <Select
+              value={txnPaymentMethod}
+              onChange={v => setTxnPaymentMethod(v || 'CASH')}
+              placeholder="Select payment method"
+              options={TXN_PAYMENT_METHODS}
+            />
+            {!isCash && (
+              <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 mt-1.5">
+                Non-cash entry won&apos;t reflect in or affect the Cash Drawer total.
+              </p>
+            )}
           </div>
 
           {/* Category */}
@@ -287,7 +314,7 @@ export function CashTransactionModal({
                 txnType === 'CASH_IN' ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-rose-500 hover:bg-rose-600'
               )}
             >
-              {txnSubmitting ? 'Recording…' : txnType === 'CASH_IN' ? 'Record Cash In' : 'Record Expense'}
+              {txnSubmitting ? 'Recording…' : txnType === 'CASH_IN' ? (isCash ? 'Record Cash In' : 'Record Money In') : 'Record Expense'}
             </button>
           </div>
         </div>

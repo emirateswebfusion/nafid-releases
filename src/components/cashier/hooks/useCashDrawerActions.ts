@@ -33,6 +33,7 @@ export interface UseCashDrawerActionsContext {
   setTxnNote: React.Dispatch<React.SetStateAction<string>>;
   setTxnPartyId: React.Dispatch<React.SetStateAction<string>>;
   setTxnPartyName: React.Dispatch<React.SetStateAction<string>>;
+  setTxnPaymentMethod?: React.Dispatch<React.SetStateAction<string>>;
   setTxnSubmitting: React.Dispatch<React.SetStateAction<boolean>>;
   tenantId: string | null;
   txnAmt: number;
@@ -40,6 +41,7 @@ export interface UseCashDrawerActionsContext {
   txnNote: string;
   txnPartyId: string;
   txnPartyName: string;
+  txnPaymentMethod?: string;
   txnType: "CASH_IN" | "CASH_OUT";
   userId: string | null;
   userName: string | null;
@@ -50,7 +52,7 @@ export interface UseCashDrawerActionsContext {
  * transaction and close the day. (No React state of its own; the screen passes its state in.)
  */
 export function useCashDrawerActions(ctx: UseCashDrawerActionsContext) {
-  const { actualCash, closeRemarks, closingDate, deleteConfirmTx, drawer, expandedDay, isOwner, load, loadDaySettlements, reopenConfirmDrawer, setAlertDialog, setCloseResult, setCloseSubmitting, setDeleteConfirmTx, setHistory, setIsDeletingTx, setIsReopeningDrawer, setNewCatName, setPartySearch, setReopenConfirmDrawer, setShowAddCatForm, setShowTxnModal, setTxnAmt, setTxnCat, setTxnError, setTxnNote, setTxnPartyId, setTxnPartyName, setTxnSubmitting, tenantId, txnAmt, txnCat, txnNote, txnPartyId, txnPartyName, txnType, userId, userName } = ctx;
+  const { actualCash, closeRemarks, closingDate, deleteConfirmTx, drawer, expandedDay, isOwner, load, loadDaySettlements, reopenConfirmDrawer, setAlertDialog, setCloseResult, setCloseSubmitting, setDeleteConfirmTx, setHistory, setIsDeletingTx, setIsReopeningDrawer, setNewCatName, setPartySearch, setReopenConfirmDrawer, setShowAddCatForm, setShowTxnModal, setTxnAmt, setTxnCat, setTxnError, setTxnNote, setTxnPartyId, setTxnPartyName, setTxnPaymentMethod, setTxnSubmitting, tenantId, txnAmt, txnCat, txnNote, txnPartyId, txnPartyName, txnPaymentMethod, txnType, userId, userName } = ctx;
   const confirmReopenDrawer = async () => {
     if (!reopenConfirmDrawer || !isOwner) return;
     const targetId = reopenConfirmDrawer.drawer_id || reopenConfirmDrawer;
@@ -133,16 +135,19 @@ export function useCashDrawerActions(ctx: UseCashDrawerActionsContext) {
     if (drawer?.status === 'CLOSED') { setTxnError('Cash Register is closed for today. Entries are locked.'); return; }
     setTxnSubmitting(true);
     try {
+      const method = txnPaymentMethod || 'CASH';
       const cleanCat = txnCat && txnCat !== 'Other' ? txnCat : '';
-      const description = `${txnType === 'CASH_IN' ? 'Cash received' : 'Cash paid'}${cleanCat ? ` (${cleanCat})` : ''}${txnNote ? ': ' + txnNote : ''}`;
+      const methodPrefix = method === 'CASH' ? 'Cash' : method === 'BANK_TRANSFER' ? 'Bank Transfer' : method;
+      const description = `${methodPrefix} ${txnType === 'CASH_IN' ? 'received' : 'paid'}${cleanCat ? ` (${cleanCat})` : ''}${txnNote ? ': ' + txnNote : ''}`;
       const r = await cashierApi.addTransaction({
         tenant_id: tenantId, type: txnType, amount: txnAmt, category: txnCat || undefined,
         notes: txnPartyName ? `Party: ${txnPartyName}${txnNote ? ' | ' + txnNote : ''}` : txnNote || undefined,
         user_id: userId, user_name: userName || undefined,
+        payment_method: method,
         party: txnPartyId ? { party_id: txnPartyId, ledger_id: crypto.randomUUID(), description } : undefined,
       });
       if (!r.success) { setTxnError(r.error || 'Could not save the cash and party entry. Please retry.'); return; }
-      setTxnAmt(0); setTxnCat(''); setTxnNote(''); setTxnPartyId(''); setTxnPartyName(''); setPartySearch('');
+      setTxnAmt(0); setTxnCat(''); setTxnNote(''); setTxnPartyId(''); setTxnPartyName(''); setPartySearch(''); setTxnPaymentMethod?.('CASH');
       setShowAddCatForm(false); setNewCatName(''); setShowTxnModal(false); await load();
     } catch (error) {
       setTxnError(error instanceof Error ? error.message : 'Could not save the entry. Please retry.');

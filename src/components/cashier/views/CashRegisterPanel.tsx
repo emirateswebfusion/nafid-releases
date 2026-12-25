@@ -26,6 +26,7 @@ export interface CashRegisterPanelProps {
   setTxnNote: React.Dispatch<React.SetStateAction<string>>;
   setTxnPartyId: React.Dispatch<React.SetStateAction<string>>;
   setTxnPartyName: React.Dispatch<React.SetStateAction<string>>;
+  setTxnPaymentMethod: React.Dispatch<React.SetStateAction<string>>;
   showSettlement: boolean;
   tenantId: string | null;
   totalIn: number;
@@ -37,7 +38,7 @@ export interface CashRegisterPanelProps {
 export function CashRegisterPanel({
   drawer, expandedTxId, initiateDeleteTransaction, initiateReopenDrawer, isOwner, parties, setCustomCategories,
   setExpandedTxId, setNewCatName, setParties, setPartySearch, setShowAddCatForm, setShowTxnModal, setTxnAmt,
-  setTxnCat, setTxnNote, setTxnPartyId, setTxnPartyName, showSettlement, tenantId, totalIn, totalOut, transactions,
+  setTxnCat, setTxnNote, setTxnPartyId, setTxnPartyName, setTxnPaymentMethod, showSettlement, tenantId, totalIn, totalOut, transactions,
 }: CashRegisterPanelProps) {
   return (
     <div className={clsx('shrink-0 flex flex-col bg-card z-10', showSettlement ? 'w-[440px] border-l border-border' : 'flex-1')}>
@@ -75,7 +76,7 @@ export function CashRegisterPanel({
             onClick={async () => {
               if (drawer?.status === 'CLOSED') return;
               setTxnAmt(0); setTxnCat(''); setTxnNote('');
-              setTxnPartyId(''); setTxnPartyName(''); setPartySearch(''); setShowAddCatForm(false); setNewCatName('');
+              setTxnPartyId(''); setTxnPartyName(''); setPartySearch(''); setTxnPaymentMethod('CASH'); setShowAddCatForm(false); setNewCatName('');
               setShowTxnModal(true);
               if (!parties.length) {
                 const p = await partiesApi.getParties(tenantId!);
