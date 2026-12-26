@@ -1,3 +1,11 @@
+# Nafid POS v2.2.119
+
+## What's New
+
+- **Dashboard Payment Accounts Card Label**: Updated the Owner Dashboard card title and description to **Payment Accounts** (`cardDefinitions.ts`, `useDashboardCards.ts`, `featureFlags.ts`; PR #167).
+
+**Download:** [Nafid-Setup-2.2.119.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.119/Nafid-Setup-2.2.119.exe)
+
 # Nafid POS v2.2.118
 
 ## What's New
