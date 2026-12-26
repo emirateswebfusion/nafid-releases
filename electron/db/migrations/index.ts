@@ -28,6 +28,7 @@ import { m025PreservePartyIdentities } from './025-preserve-party-identities.js'
 import { m026FinancialOutboxOrder } from './026-financial-outbox-order.js';
 import { m027ReturnItemsWeightPieces } from './027-return-items-weight-pieces.js';
 import { m028RebuildOutboxTriggers } from './028-rebuild-outbox-triggers.js';
+import { m029PaymentTxLedgerLink } from './029-payment-tx-ledger-link.js';
 import { m024PurchaseInterstate } from './024-purchase-interstate.js';
 
 /**
@@ -64,6 +65,7 @@ export const MIGRATIONS: readonly Migration[] = [
   m026FinancialOutboxOrder,
   m027ReturnItemsWeightPieces,
   m028RebuildOutboxTriggers,
+  m029PaymentTxLedgerLink,
 ];
 
 /** Startup step after the baseline schema: apply pending migrations, then remove a sync apply guard row left by a

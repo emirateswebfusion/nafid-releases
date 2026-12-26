@@ -67,7 +67,7 @@ export function usePaymentSourceActions(ctx: UsePaymentSourceActionsContext) {
 
   const saveSource = async () => {
     if (!form.name.trim()) {
-      showMessage('Method name is required', 'error');
+      showMessage('Account name is required', 'error');
       return;
     }
     setIsSaving(true);
@@ -87,10 +87,10 @@ export function usePaymentSourceActions(ctx: UsePaymentSourceActionsContext) {
           tenant_id: tenantId,
         });
         if (!res.success) {
-          showMessage(res.error || 'Failed to update payment method', 'error');
+          showMessage(res.error || 'Failed to update payment account', 'error');
           return;
         }
-        showMessage('Payment method updated successfully');
+        showMessage('Payment account updated successfully');
       } else {
         const res = await paymentSourcesApi.addSource({
           name: form.name.trim(),
@@ -108,10 +108,10 @@ export function usePaymentSourceActions(ctx: UsePaymentSourceActionsContext) {
           created_by_name: userName,
         });
         if (!res.success) {
-          showMessage(res.error || 'Failed to add payment method', 'error');
+          showMessage(res.error || 'Failed to add payment account', 'error');
           return;
         }
-        showMessage('Payment method added successfully');
+        showMessage('Payment account added successfully');
       }
       setView('list');
       await loadSources();
@@ -142,7 +142,7 @@ export function usePaymentSourceActions(ctx: UsePaymentSourceActionsContext) {
         tenant_id: tenantId,
       });
       if (res.success) {
-        showMessage(`"${s.name}" set as default payment method`);
+        showMessage(`"${s.name}" set as default payment account`);
         await loadSources(true);
       } else {
         await loadSources(true);
@@ -199,12 +199,12 @@ export function usePaymentSourceActions(ctx: UsePaymentSourceActionsContext) {
     try {
       const res = await paymentSourcesApi.deleteSource({ source_id: sourceToDelete.source_id, tenant_id: tenantId || '' });
       if (res.success) {
-        showMessage('Payment method deleted');
+        showMessage('Payment account deleted');
         setDeleteConfirmOpen(false);
         setSourceToDelete(null);
         await loadSources(true);
       } else {
-        showMessage(res.error || 'Failed to delete payment method', 'error');
+        showMessage(res.error || 'Failed to delete payment account', 'error');
       }
     } catch {
       showMessage('Delete failed', 'error');

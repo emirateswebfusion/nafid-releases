@@ -369,13 +369,15 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbAdjustCustomerLoyaltyPoints: (args: { customer_id: string; tenant_id: string; points: number; reason?: string; user_name?: string }) => ipcRenderer.invoke('db:adjustCustomerLoyaltyPoints', args),
   dbRecalculateCustomerLoyaltyPoints: (args: { tenant_id: string }) => ipcRenderer.invoke('db:recalculateCustomerLoyaltyPoints', args),
 
-  // Payment Methods (BANK / CARD / UPI sources)
+  // Payment Accounts (BANK / CARD / UPI sources)
   dbPaymentGetSources: (tenant_id: string) => ipcRenderer.invoke('db:payments:getSources', tenant_id),
   dbPaymentAddSource: (source: unknown) => ipcRenderer.invoke('db:payments:addSource', source),
   dbPaymentUpdateSource: (source: unknown) => ipcRenderer.invoke('db:payments:updateSource', source),
   dbPaymentDeleteSource: (params: { source_id: string; tenant_id: string }) => ipcRenderer.invoke('db:payments:deleteSource', params),
   dbPaymentGetTransactions: (params: { source_id: string; tenant_id: string }) => ipcRenderer.invoke('db:payments:getTransactions', params),
   dbPaymentAddTransaction: (tx: unknown) => ipcRenderer.invoke('db:payments:addTransaction', tx),
+  dbPaymentUpdateTransaction: (tx: unknown) => ipcRenderer.invoke('db:payments:updateTransaction', tx),
+  dbPaymentDeleteTransaction: (params: { transaction_id: string; tenant_id: string }) => ipcRenderer.invoke('db:payments:deleteTransaction', params),
 
   // Returns
   dbCreateReturn: (payload: unknown) => ipcRenderer.invoke('db:createReturn', payload),

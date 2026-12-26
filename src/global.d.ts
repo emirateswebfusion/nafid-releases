@@ -319,13 +319,15 @@ export interface IElectronAPI {
   dbCashierAddCategory: (params: { tenant_id: string; name: string; type: string }) => Promise<{ success: boolean; error?: string }>;
   dbCashierDeleteCategory: (params: { category_id: string; tenant_id: string }) => Promise<{ success: boolean; error?: string }>;
 
-  // Payment Methods (BANK / CARD / UPI sources)
+  // Payment Accounts (BANK / CARD / UPI sources)
   dbPaymentGetSources: (tenant_id: string) => Promise<PaymentSource[]>;
   dbPaymentAddSource: (source: unknown) => Promise<{ success: boolean; source_id?: string; error?: string }>;
   dbPaymentUpdateSource: (source: unknown) => Promise<{ success: boolean; error?: string }>;
   dbPaymentDeleteSource: (params: { source_id: string; tenant_id: string }) => Promise<{ success: boolean; error?: string }>;
   dbPaymentGetTransactions: (params: { source_id: string; tenant_id: string }) => Promise<Rows.PaymentSourceTransactionsRow[]>;
-  dbPaymentAddTransaction: (tx: unknown) => Promise<{ success: boolean; balance?: number; error?: string }>;
+  dbPaymentAddTransaction: (tx: unknown) => Promise<{ success: boolean; balance?: number; transaction_id?: string; error?: string }>;
+  dbPaymentUpdateTransaction: (tx: unknown) => Promise<{ success: boolean; balance?: number; error?: string }>;
+  dbPaymentDeleteTransaction: (params: { transaction_id: string; tenant_id: string }) => Promise<{ success: boolean; balance?: number; error?: string }>;
 
   // Purchase Bills
   dbPeekNextPurchaseBillNumber: (payload: { tenant_id: string; bill_type?: string }) => Promise<{ success: boolean; billNumber?: string; counter?: number; error?: string }>;

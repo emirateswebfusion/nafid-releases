@@ -199,9 +199,14 @@ See [cloud session recovery](03-data-access.md#cloud-session-recovery).
 - `electron/utils/customerIdentityKey.ts`: directory name/phone normalization; candidate SQL remains in `db/statements/customers.ts`.
 - `electron/services/loyaltyService.ts`: invoice contribution reconciliation and recorded-ledger zero-counter recovery. See business rules > Loyalty points for recovery limits.
 
-### Payment Methods filtering ownership
+### Payment Accounts & Transaction Log ownership
 
-`components/payment-methods/PaymentMethods.tsx` orchestrates source and ledger filtering; `hooks/usePaymentMethodsState.ts` owns the shared screen-local range. `paymentDateFilter.ts` matches inclusive store-calendar dates using `utils/time/timezoneHelper.ts`. Both filter toolbars reuse `components/ui/DateRangeFilter.tsx`. Regression coverage: `tests/unit/paymentDateFilter.test.ts`. See the Payment Methods date filters section in `06-change-guide.md` for popup stacking and display semantics.
+The **Payment Accounts** page (formerly labeled "Payment Methods"; `components/payment-methods/PaymentMethods.tsx`, module/route key `payments`) manages bank accounts, cards, and UPI IDs and each account's separate **Transaction Log** (formerly labeled "Ledger" inside each account). Do not confuse it with the main **Ledger** page (`components/party/PartyManager.tsx` / `party_ledger`).
+
+- `hooks/usePaymentMethodsState.ts` owns screen-local state, shared date range, transaction edit state, and party list for optional main Ledger sync.
+- `hooks/usePaymentTransactionActions.ts` owns opening the Transaction Log, continuous bill-style entry (`addTransaction`), editing (`updateTransaction`), and deleting (`deleteTransaction`), updating live balances immediately.
+- `electron/services/paymentSourcesService.ts` owns `recalcPaymentSourceBalances` (chronological `running_balance` + `current_balance` recalculation) and optional linked `party_ledger` sync (`sync_to_ledger`, `party_id`, `party_name`, `linked_ledger_id` added via migration `029-payment-tx-ledger-link.ts`). All SQL lives in `electron/db/statements/paymentSources.ts`.
+- `paymentDateFilter.ts` matches inclusive store-calendar dates using `utils/time/timezoneHelper.ts`. Both filter toolbars reuse `components/ui/DateRangeFilter.tsx`. Regression coverage: `tests/unit/paymentDateFilter.test.ts`, `tests/unit/paymentTransactionLedgerLink.test.ts`, `tests/unit/paymentMethodBalance.ui.test.tsx`. See the Payment Accounts section in `06-change-guide.md`.
 
 ### Notification centre ownership
 

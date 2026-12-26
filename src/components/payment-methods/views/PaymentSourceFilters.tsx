@@ -26,7 +26,7 @@ export function PaymentSourceFilters({
               : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
           )}
         >
-          All Methods ({sources.length})
+          All Accounts ({sources.length})
         </button>
         <button
           onClick={() => setTypeFilter('BANK')}
@@ -76,7 +76,7 @@ export function PaymentSourceFilters({
           type="text"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          placeholder="Search channel, bank, UPI..."
+          placeholder="Search account, bank, UPI..."
           className="w-full pl-10 pr-9 py-2 text-xs bg-background/60 border border-border/80 rounded-2xl focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all font-semibold text-foreground placeholder:text-muted-foreground/50"
         />
         {search && (

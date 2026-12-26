@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { type View, type PaymentSource, defaultForm, type SourceTransaction } from '../paymentMethodsTypes';
+import { type View, type PaymentSource, defaultForm, defaultTxForm, type SourceTransaction, type TxFormState } from '../paymentMethodsTypes';
 import { type UpiPageConfig, DEFAULT_UPI_PAGE_CONFIG } from '../../../utils/print/upiConfig';
+import type { Party } from '../../../data/parties';
 
 /**
- * State of the payment methods screen: view, payment sources and filters, the add / edit form, the selected source's
- * transactions and manual entry form, UPI page settings, delete confirmation, and loading / saving flags.
+ * State of the payment accounts screen: view, payment accounts and filters, the add / edit form, the selected account's
+ * Transaction Log and bill-style entry form, parties for optional main Ledger sync, UPI page settings, delete confirmation, and loading / saving flags.
  */
 export function usePaymentMethodsState() {
   const [view, setView] = useState<View>('list');
@@ -24,8 +25,11 @@ export function usePaymentMethodsState() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [showNotes, setShowNotes] = useState(false);
-  const [txForm, setTxForm] = useState({ type: 'CASH_IN' as 'CASH_IN' | 'CASH_OUT', amount: '', category: '', notes: '', reference_number: '' });
+  const [txForm, setTxForm] = useState<TxFormState>(defaultTxForm);
+  const [editingTx, setEditingTx] = useState<SourceTransaction | null>(null);
   const [isSavingTx, setIsSavingTx] = useState(false);
+  const [deletingTxId, setDeletingTxId] = useState<string | null>(null);
+  const [parties, setParties] = useState<Party[]>([]);
   const [upiPageConfig, setUpiPageConfig] = useState<UpiPageConfig>(DEFAULT_UPI_PAGE_CONFIG);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -36,7 +40,8 @@ export function usePaymentMethodsState() {
     startDate, setStartDate, endDate, setEndDate, view, setView, sources, setSources, loading, setLoading, search, setSearch, typeFilter, setTypeFilter,
     statusMessage, setStatusMessage, copiedId, setCopiedId, editing, setEditing, form, setForm, isSaving,
     setIsSaving, selectedSource, setSelectedSource, transactions, setTransactions, loadingTx, setLoadingTx, txSearch,
-    setTxSearch, showNotes, setShowNotes, txForm, setTxForm, isSavingTx, setIsSavingTx, upiPageConfig,
+    setTxSearch, showNotes, setShowNotes, txForm, setTxForm, editingTx, setEditingTx, isSavingTx, setIsSavingTx,
+    deletingTxId, setDeletingTxId, parties, setParties, upiPageConfig,
     setUpiPageConfig, togglingId, setTogglingId, deleteConfirmOpen, setDeleteConfirmOpen, sourceToDelete,
     setSourceToDelete, deleteSaving, setDeleteSaving,
   };
