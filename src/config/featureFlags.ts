@@ -59,7 +59,7 @@ export const FEATURE_LIST: FeatureDef[] = [
   { key: 'returns', label: 'Returns', desc: 'Return mode on billing and the returns manager' },
   { key: 'scrap', label: 'Enable Scrap Management', desc: 'Scrap mode, scrap deduction, and scrap manager' },
   { key: 'parties', label: 'Ledger', desc: 'Track credit parties, balances, and payments' },
-  { key: 'payments', label: 'Payment Accounts', desc: 'Manage bank accounts, cards & UPI ids for receiving payments' },
+  { key: 'payments', label: 'Payment Accounts', desc: 'Manage bank accounts, UPI IDs & cards for receiving payments and track per-account transaction logs' },
   { key: 'customers', label: 'Customers', desc: 'Browse customer list, points balances, and purchase history' },
   { key: 'staff', label: 'Staff Management', desc: 'Central employee directory, salary book, advances, and staff ledger' },
   { key: 'staff_attendance', label: 'Enable Staff Attendance', desc: 'Track daily staff attendance, leaves, and working hours' },
