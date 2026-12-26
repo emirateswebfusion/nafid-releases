@@ -1,3 +1,11 @@
+# Nafid POS v2.2.118
+
+## What's New
+
+- **Payment Accounts & Transaction Log with Optional Ledger Sync**: Renamed Payment Methods to **Payment Accounts** and added a bill-style Transaction Log (`PaymentTransactionsView.tsx`, `usePaymentTransactionActions.ts`, `paymentSourcesService.ts`, `paymentSources.ts`) with optional Party Ledger synchronization backed by migration `029-payment-tx-ledger-link` (PR #166).
+
+**Download:** [Nafid-Setup-2.2.118.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.118/Nafid-Setup-2.2.118.exe)
+
 # Nafid POS v2.2.117
 
 ## What's New
