@@ -164,8 +164,8 @@ export const ALL_CARD_DEFINITIONS: Record<string, Omit<CardMetaItem, 'id'>> = {
     bgColor: 'bg-rose-500/10',
   },
   payments: {
-    title: 'Payment Methods',
-    desc: 'Manage bank accounts, cards & UPI ids for receiving payments',
+    title: 'Payment Accounts',
+    desc: 'Manage bank accounts, UPI IDs & cards for receiving payments and track per-account transaction logs',
     icon: Wallet,
     color: 'text-teal-600',
     bgColor: 'bg-teal-600/10',

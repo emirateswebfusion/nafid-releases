@@ -204,8 +204,8 @@ export function useDashboardCards(ctx: UseDashboardCardsContext) {
     },
     {
       id: 'payments',
-      title: 'Payment Methods',
-      desc: 'Manage bank accounts, cards & UPI ids for receiving payments',
+      title: 'Payment Accounts',
+      desc: 'Manage bank accounts, UPI IDs & cards for receiving payments and track per-account transaction logs',
       icon: Wallet,
       color: 'text-teal-600',
       bgColor: 'bg-teal-600/10',
