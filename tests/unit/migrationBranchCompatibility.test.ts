@@ -39,7 +39,12 @@ describe('migration histories from release and feature branches', () => {
         runMigrations(db, MIGRATIONS);
         const records = db.prepare('SELECT version, name FROM schema_migrations ORDER BY version').all();
         expect(records.slice(0, before.length)).toEqual(before);
-        expect(records).toHaveLength(28);
+        expect(records).toHaveLength(29);
+        const paymentTxColumns = db.prepare('PRAGMA table_info(payment_source_transactions)').all() as { name: string }[];
+        expect(paymentTxColumns.some(c => c.name === 'sync_to_ledger')).toBe(true);
+        expect(paymentTxColumns.some(c => c.name === 'party_id')).toBe(true);
+        expect(paymentTxColumns.some(c => c.name === 'party_name')).toBe(true);
+        expect(paymentTxColumns.some(c => c.name === 'linked_ledger_id')).toBe(true);
         expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_sync_outbox_pending_identity'").get()).toBeDefined();
         const returnColumns = db.prepare('PRAGMA table_info(returns)').all() as { name: string; notnull: number }[];
         expect(returnColumns.find(column => column.name === 'invoice_id')?.notnull).toBe(0);
