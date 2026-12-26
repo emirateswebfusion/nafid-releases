@@ -23,14 +23,14 @@ export function PaymentMethodsHeader({
           </div>
           <div>
             <h1 className="text-lg font-black text-foreground tracking-tight">
-              {view === 'list' && 'Payment Methods'}
-              {view === 'form' && (editing ? `Edit "${editing.name}"` : 'Link Payment Method')}
-              {view === 'transactions' && (selectedSource ? selectedSource.name : 'Transaction Ledger')}
+              {view === 'list' && 'Payment Accounts'}
+              {view === 'form' && (editing ? `Edit "${editing.name}"` : 'Link Payment Account')}
+              {view === 'transactions' && (selectedSource ? selectedSource.name : 'Transaction Log')}
             </h1>
             <p className="text-xs text-muted-foreground font-medium mt-0.5">
-              {view === 'list' && 'Configure and audit bank accounts, UPI IDs, credit cards & POS payment sources'}
-              {view === 'form' && (editing ? 'Update channel identifiers, holder info, and sorting preferences.' : 'Configure a bank account, UPI ID, or card portal for customer payments.')}
-              {view === 'transactions' && (selectedSource ? `Viewing full ledger & transaction logs for ${selectedSource.name}` : 'Detailed transaction logs')}
+              {view === 'list' && 'Manage bank accounts, UPI IDs & cards for receiving payments and track per-account transaction logs'}
+              {view === 'form' && (editing ? 'Update account identifiers, holder info, and sorting preferences.' : 'Configure a bank account, UPI ID, or card portal for customer payments.')}
+              {view === 'transactions' && (selectedSource ? `Transaction Log & balance for ${selectedSource.name}` : 'Account transaction log')}
             </p>
           </div>
         </div>
@@ -42,7 +42,7 @@ export function PaymentMethodsHeader({
               className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground shadow-md shadow-primary/25 font-bold hover:bg-primary/95 transition-all duration-200 active:scale-95 py-2.5 px-4 text-xs cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Link Payment Method</span>
+              <span>Link Payment Account</span>
             </button>
           )}
           <RedCrossButton
@@ -53,7 +53,7 @@ export function PaymentMethodsHeader({
                 onClose();
               }
             }}
-            title={view !== 'list' ? 'Back to Payment Methods' : 'Close'}
+            title={view !== 'list' ? 'Back to Payment Accounts' : 'Close'}
           />
         </div>
       </div>

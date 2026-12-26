@@ -20,7 +20,7 @@ export interface PaymentSourceGridProps {
   pmState: PaymentMethodsState;
 }
 
-/** Grid of payment method cards (loading skeleton, empty state) with owner toggles, copy, ledger, edit and delete. */
+/** Grid of payment account cards (loading skeleton, empty state) with owner toggles, copy, transaction log, edit and delete. */
 export function PaymentSourceGrid({
   copyToClipboard, deleteSource, filteredSources, isOwner, openAdd, openEdit, openTransactions, toggleSourceDefault,
   toggleSourceEnabled, pmState,
@@ -37,16 +37,16 @@ export function PaymentSourceGrid({
         <div className="w-16 h-16 rounded-3xl bg-muted/60 flex items-center justify-center mx-auto mb-4 border border-border/40">
           <Wallet className="w-8 h-8 text-muted-foreground/50" />
         </div>
-        <h3 className="text-sm font-bold text-foreground">No payment methods found</h3>
+        <h3 className="text-sm font-bold text-foreground">No payment accounts found</h3>
         <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-          {search ? 'No channel matches your search term. Try resetting your filter.' : 'Link your bank account, card, or UPI portal to get started.'}
+          {search ? 'No account matches your search term. Try resetting your filter.' : 'Link your bank account, card, or UPI portal to get started.'}
         </p>
         {isOwner && !search && (
           <button
             onClick={openAdd}
             className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-bold bg-primary text-primary-foreground rounded-xl hover:opacity-90 transition-all shadow-sm cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Add Payment Method
+            <Plus className="w-4 h-4" /> Add Payment Account
           </button>
         )}
       </div>
@@ -98,7 +98,7 @@ export function PaymentSourceGrid({
                         type="button"
                         disabled={togglingId === s.source_id}
                         onClick={e => toggleSourceDefault(s, e)}
-                        title={s.is_default === 1 ? 'Current Default Method' : 'Set as Default Method'}
+                        title={s.is_default === 1 ? 'Current Default Account' : 'Set as Default Account'}
                         className={clsx(
                           'p-2 rounded-xl border transition-all cursor-pointer',
                           s.is_default === 1
@@ -113,7 +113,7 @@ export function PaymentSourceGrid({
                         type="button"
                         disabled={togglingId === s.source_id}
                         onClick={e => toggleSourceEnabled(s, e)}
-                        title={s.is_enabled === 1 ? 'Click to Disable Method' : 'Click to Enable Method'}
+                        title={s.is_enabled === 1 ? 'Click to Disable Account' : 'Click to Enable Account'}
                         className={clsx(
                           'p-2 rounded-xl border transition-all text-[11px] font-bold cursor-pointer inline-flex items-center justify-center min-w-[62px]',
                           s.is_enabled === 1
@@ -177,21 +177,21 @@ export function PaymentSourceGrid({
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-primary/10 text-primary hover:bg-primary/20 border border-primary/20 rounded-xl transition-all cursor-pointer"
                   >
                     <History className="w-3.5 h-3.5" />
-                    <span>Ledger ({s.transaction_count ?? 0})</span>
+                    <span>Transaction Log ({s.transaction_count ?? 0})</span>
                   </button>
                   {isOwner && (
                     <>
                       <button
                         onClick={() => openEdit(s)}
                         className="p-2 text-muted-foreground hover:text-foreground bg-muted/60 hover:bg-muted border border-border/60 rounded-xl transition-all cursor-pointer"
-                        title="Edit Method"
+                        title="Edit Account"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => deleteSource(s)}
                         className="p-2 text-red-600 dark:text-red-400 hover:bg-red-500/10 border border-red-500/20 rounded-xl transition-all cursor-pointer"
-                        title="Delete Method"
+                        title="Delete Account"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

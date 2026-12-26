@@ -72,7 +72,7 @@ export function PaymentMethods({ onClose, isRestricted }: { onClose: () => void;
     pmState, loadSources, showMessage, tenantId, userId, userName,
   });
 
-  const { openTransactions, saveTransaction } = usePaymentTransactionActions({
+  const { openTransactions, saveTransaction, startEditTransaction, cancelEditTransaction, deleteTransaction } = usePaymentTransactionActions({
     pmState, loadSources, showMessage, tenantId, userId, userName,
   });
 
@@ -186,10 +186,12 @@ export function PaymentMethods({ onClose, isRestricted }: { onClose: () => void;
           </div>
         )}
 
-        {/* Transactions & Ledger View */}
+        {/* Transaction Log View */}
         {view === 'transactions' && selectedSource && (
           <PaymentTransactionsView
             filteredTransactions={filteredTransactions} isOwner={isOwner} saveTransaction={saveTransaction}
+            startEditTransaction={startEditTransaction} cancelEditTransaction={cancelEditTransaction}
+            deleteTransaction={deleteTransaction}
             txTotalIn={txTotalIn} txTotalOut={txTotalOut} selectedSource={sources.find(source => source.source_id === selectedSource.source_id) ?? selectedSource} pmState={pmState}
           />
         )}

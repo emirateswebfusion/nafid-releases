@@ -75,4 +75,49 @@ export const insertPaymentSourceTransaction2 = (db: Db) => db.prepare(`
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, 'PENDING')
       `);
 
+export const insertPaymentSourceTransactionWithLedgerLink = (db: Db) => db.prepare(`
+        INSERT INTO payment_source_transactions (
+          transaction_id, tenant_id, source_id, type, amount, category, notes, reference_number,
+          transaction_date, running_balance, entered_by, entered_by_name,
+          sync_to_ledger, party_id, party_name, linked_ledger_id, sync_status
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP), ?, ?, ?, ?, ?, ?, ?, 'PENDING')
+      `);
+
+export const findPaymentSourceTransactionById = (db: Db) => db.prepare(`
+        SELECT * FROM payment_source_transactions
+        WHERE transaction_id = ? AND tenant_id = ?
+      `);
+
+export const findPaymentSourceTransactionsChronological = (db: Db) => db.prepare(`
+        SELECT transaction_id, type, amount, category, running_balance FROM payment_source_transactions
+        WHERE source_id = ? AND tenant_id = ?
+        ORDER BY transaction_date ASC, created_at ASC, rowid ASC
+      `);
+
+export const updatePaymentSourceTransactionRunningBalance = (db: Db) => db.prepare(`
+        UPDATE payment_source_transactions
+        SET running_balance = ?, sync_status = 'PENDING', updated_at = CURRENT_TIMESTAMP
+        WHERE transaction_id = ? AND tenant_id = ?
+      `);
+
+export const updatePaymentSourceTransactionById = (db: Db) => db.prepare(`
+        UPDATE payment_source_transactions
+        SET type = ?, amount = ?, category = ?, notes = ?, reference_number = ?,
+            transaction_date = COALESCE(?, transaction_date),
+            sync_to_ledger = ?, party_id = ?, party_name = ?, linked_ledger_id = ?,
+            sync_status = 'PENDING', updated_at = CURRENT_TIMESTAMP
+        WHERE transaction_id = ? AND tenant_id = ?
+      `);
+
+export const deletePaymentSourceTransactionById = (db: Db) => db.prepare(`
+        DELETE FROM payment_source_transactions
+        WHERE transaction_id = ? AND tenant_id = ?
+      `);
+
+export const findPartyForPaymentLink = (db: Db) => db.prepare(`
+        SELECT party_id, name FROM parties
+        WHERE party_id = ? AND tenant_id = ? AND (is_deleted IS NULL OR is_deleted = 0)
+      `);
+
 export const updatePaymentSourceCurrentBalance = (db: Db) => db.prepare(`UPDATE payment_sources SET current_balance = ?, sync_status = 'PENDING', updated_at = CURRENT_TIMESTAMP WHERE source_id = ? AND tenant_id = ?`);

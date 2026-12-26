@@ -35,7 +35,7 @@ export function PaymentMetricsStrip({
           </div>
         </div>
         <div className="mt-3 pt-3 border-t border-border/40 flex items-center justify-between text-[11px] text-muted-foreground font-medium">
-          <span>Across active sources</span>
+          <span>Across active accounts</span>
           <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
             <ArrowUpRight className="w-3.5 h-3.5" /> Healthy
           </span>
@@ -49,7 +49,7 @@ export function PaymentMetricsStrip({
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Active Channels</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Active Accounts</span>
             <p className="text-xl font-black tracking-tight text-foreground font-mono mt-0.5">
               {activeAccounts} <span className="text-xs font-semibold text-muted-foreground">/ {totalAccounts} Total</span>
             </p>
@@ -67,7 +67,7 @@ export function PaymentMetricsStrip({
             <Star className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Default Method</span>
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">Default Account</span>
             <p className="text-sm font-extrabold text-foreground truncate mt-0.5">
               {defaultSource ? defaultSource.name : 'None Selected'}
             </p>
@@ -93,7 +93,7 @@ export function PaymentMetricsStrip({
           </div>
         </div>
         <div className="mt-3 pt-3 border-t border-border/40 text-[11px] text-muted-foreground font-medium flex items-center justify-between">
-          <span>Ledger history active</span>
+          <span>Transaction Log active</span>
           <span className="font-bold text-violet-600 dark:text-violet-400">Audited</span>
         </div>
       </div>

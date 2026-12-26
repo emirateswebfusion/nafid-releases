@@ -27,7 +27,7 @@ export function registerInvoiceHandlers(): void {
   // Auto-expire stale held bills — called on startup
   handle('db:expireStaleHeldBills', invoicesService.expireStaleHeldBills);
 
-  // ── Payment Methods (BANK / CARD / UPI sources) ──────────────────────────────
+  // ── Payment Accounts (BANK / CARD / UPI sources) ─────────────────────────────
   handle('db:payments:getSources', paymentSourcesService.getSources);
 
   handle('db:payments:addSource', paymentSourcesService.addSource, { safe: true });
@@ -39,6 +39,10 @@ export function registerInvoiceHandlers(): void {
   handle('db:payments:getTransactions', paymentSourcesService.getTransactions);
 
   handle('db:payments:addTransaction', paymentSourcesService.addTransaction, { safe: true });
+
+  handle('db:payments:updateTransaction', paymentSourcesService.updateTransaction, { safe: true });
+
+  handle('db:payments:deleteTransaction', paymentSourcesService.deleteTransaction, { safe: true });
 
   // ── Diagnostic: Clear stuck PENDING sync records ─────────────────────────────
 

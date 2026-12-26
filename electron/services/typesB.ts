@@ -314,6 +314,11 @@ export interface PaymentTransactionInput {
     user_id?: string;
     user_name?: string;
     transaction_date?: string;
+    sync_to_ledger?: boolean | number;
+    party_id?: string | null;
+    party_name?: string | null;
+    linked_ledger_id?: string | null;
+    balance_type?: 'GST' | 'ESTIMATE';
 }
 export interface PricingTierInput {
     pricing_tier_id: string;

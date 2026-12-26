@@ -1,8 +1,7 @@
 import { Landmark, CreditCard, Smartphone, type LucideIcon } from 'lucide-react';
-import type * as Rows from '../../data/dbRows';
-import type { PaymentSource as DataPaymentSource } from '../../data/paymentSources';
+import type { PaymentSource as DataPaymentSource, PaymentSourceTransaction as DataSourceTransaction } from '../../data/paymentSources';
 
-/** Payment methods screen: view names, payment source and transaction rows, type styling, quick categories, empty form. */
+/** Payment accounts screen: view names, payment account and transaction rows, type styling, quick categories, empty form. */
 export type View = 'list' | 'form' | 'transactions';
 
 export interface PaymentSource extends DataPaymentSource {
@@ -10,7 +9,29 @@ export interface PaymentSource extends DataPaymentSource {
   last_transaction_date?: string | null;
 }
 
-export type SourceTransaction = Rows.PaymentSourceTransactionsRow;
+export type SourceTransaction = DataSourceTransaction;
+
+export interface TxFormState {
+  type: 'CASH_IN' | 'CASH_OUT';
+  amount: string;
+  category: string;
+  notes: string;
+  reference_number: string;
+  sync_to_ledger: boolean;
+  party_id: string;
+  party_name: string;
+}
+
+export const defaultTxForm: TxFormState = {
+  type: 'CASH_OUT',
+  amount: '',
+  category: '',
+  notes: '',
+  reference_number: '',
+  sync_to_ledger: false,
+  party_id: '',
+  party_name: '',
+};
 
 export { formatDateTime } from '../../utils/time/dateDisplay';
 
