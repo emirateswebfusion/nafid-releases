@@ -1,3 +1,11 @@
+# Nafid POS v2.2.121
+
+## What's New
+
+- **In-Place Customer Typo Fixes & Error Labels**: Allowed in-place customer name/phone typo fixes during invoice editing without creating duplicate customer records, and improved error toast labels for bill update and checkout failures (`customerIdentity.ts`, `invoiceEditService.ts`, `BillingToasts.tsx`, `BillingTotalsPanel.tsx`; PR #169).
+
+**Download:** [Nafid-Setup-2.2.121.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.121/Nafid-Setup-2.2.121.exe)
+
 # Nafid POS v2.2.119
 
 ## What's New
