@@ -80,6 +80,7 @@ export interface IElectronAPI {
   dbRecordLocalVatManualAck: (payload: { id?: string; period: string; return_type?: string; filing_mode?: string; acknowledgement_number: string; filing_date: string; net_output_vat: number; recoverable_input_vat: number; net_vat_payable: number; net_vat_status: string; notes?: string; approved_by?: string; approved_at?: string }) => Promise<{ success: boolean; id?: string } | { error: string }>;
   dbGetEinvoiceStatuses: (payload: { tenant_id: string; document_ids: string[] }) => Promise<import('./data/einvoice').EinvoiceStatusRow[]>;
   dbGetEinvoiceSummary: (payload: { tenant_id: string }) => Promise<{ status: string; count: number }[]>;
+  dbGetEinvoiceAgeingSummary: (payload: { tenant_id: string; days?: number }) => Promise<import('./data/einvoice').EinvoiceAgeingSummary>;
   dbGetCustomerEinvoiceProfile: (payload: { tenant_id: string; customer_id: string }) => Promise<import('./data/einvoice').CustomerEinvoiceRow | null>;
   dbSaveCustomerEinvoiceProfile: (payload: { tenant_id: string; customer_id: string; profile: unknown }) => Promise<{ success: boolean; error?: string }>;
   dbGetInvoiceItems: (invoice_id: string) => Promise<InvoiceItem[]>;

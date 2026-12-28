@@ -37,3 +37,28 @@ export const updateCustomerEinvoiceProfile = (db: Db) => db.prepare(`
     UPDATE customers SET einvoice_profile = ?, sync_status = 'PENDING', updated_at = CURRENT_TIMESTAMP
      WHERE tenant_id = ? AND customer_id = ?
   `);
+
+/** In-scope B2B/B2G invoices older than N days that are still NOT_SYNCED, QUEUED, or failed/invalid (14-day UAE legal limit). */
+export const selectEinvoiceAgeingSummary = (db: Db) => db.prepare(`
+    SELECT
+      COUNT(*) AS total_count,
+      COALESCE(SUM(CASE WHEN d.document_id IS NULL THEN 1 ELSE 0 END), 0) AS not_synced_count,
+      COALESCE(SUM(CASE WHEN d.status = 'QUEUED' THEN 1 ELSE 0 END), 0) AS queued_count,
+      COALESCE(SUM(CASE WHEN d.status IN ('VALIDATION_FAILED', 'FAILED', 'REJECTED') THEN 1 ELSE 0 END), 0) AS failed_count,
+      MIN(i.created_at) AS oldest_created_at
+    FROM invoices i
+    LEFT JOIN customers c ON c.customer_id = i.customer_id AND c.tenant_id = i.tenant_id
+    LEFT JOIN einvoice_documents d ON d.document_id = i.invoice_id AND d.tenant_id = i.tenant_id
+    WHERE i.tenant_id = ?
+      AND (i.is_deleted IS NULL OR i.is_deleted = 0)
+      AND UPPER(COALESCE(i.invoice_type, 'GST')) NOT IN ('QUOTATION', 'ESTIMATE', 'HELD', 'FILING_ONLY')
+      AND datetime(i.created_at) <= datetime('now', '-' || CAST(? AS INTEGER) || ' days')
+      AND (
+        (i.customer_gstin IS NOT NULL AND TRIM(i.customer_gstin) != '')
+        OR (c.einvoice_profile IS NOT NULL AND TRIM(c.einvoice_profile) NOT IN ('', '{}'))
+      )
+      AND (
+        d.document_id IS NULL
+        OR d.status IN ('QUEUED', 'VALIDATION_FAILED', 'FAILED', 'REJECTED')
+      )
+  `);

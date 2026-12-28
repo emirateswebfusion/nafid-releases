@@ -48,3 +48,18 @@ export function saveCustomerEinvoiceProfile({ tenant_id, customer_id, profile }:
   const result = einvoiceSql.updateCustomerEinvoiceProfile(getDb()).run(JSON.stringify(clean.profile), tenant_id, customer_id);
   return result.changes > 0 ? { success: true } : { success: false, error: 'Customer not found' };
 }
+
+export function getEinvoiceAgeingSummary(args: { tenant_id?: string; days?: number } | null | undefined) {
+  if (!args || typeof args.tenant_id !== 'string' || !args.tenant_id.trim()) {
+    return { total_count: 0, not_synced_count: 0, queued_count: 0, failed_count: 0, oldest_created_at: null };
+  }
+  const safeDays = Math.max(1, Math.min(30, Math.floor(Number(args.days) || 3)));
+  const row = einvoiceSql.selectEinvoiceAgeingSummary(getDb()).get(args.tenant_id, safeDays) as {
+    total_count: number;
+    not_synced_count: number;
+    queued_count: number;
+    failed_count: number;
+    oldest_created_at: string | null;
+  } | undefined;
+  return row ?? { total_count: 0, not_synced_count: 0, queued_count: 0, failed_count: 0, oldest_created_at: null };
+}

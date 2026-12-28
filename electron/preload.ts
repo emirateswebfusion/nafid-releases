@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbRecordLocalVatManualAck: (payload: unknown) => ipcRenderer.invoke('db:recordLocalVatManualAck', payload),
   dbGetEinvoiceStatuses: (payload: unknown) => ipcRenderer.invoke('db:getEinvoiceStatuses', payload),
   dbGetEinvoiceSummary: (payload: unknown) => ipcRenderer.invoke('db:getEinvoiceSummary', payload),
+  dbGetEinvoiceAgeingSummary: (payload: unknown) => ipcRenderer.invoke('db:getEinvoiceAgeingSummary', payload),
   dbGetCustomerEinvoiceProfile: (payload: unknown) => ipcRenderer.invoke('db:getCustomerEinvoiceProfile', payload),
   dbSaveCustomerEinvoiceProfile: (payload: unknown) => ipcRenderer.invoke('db:saveCustomerEinvoiceProfile', payload),
   dbGetInvoiceItems: (invoice_id: string) => ipcRenderer.invoke('db:getInvoiceItems', invoice_id),

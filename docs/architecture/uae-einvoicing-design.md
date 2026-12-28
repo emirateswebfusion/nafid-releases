@@ -1,6 +1,6 @@
 # UAE Electronic Invoicing (Peppol PINT AE) — Design
 
-**Status:** implemented on `feat/uae-einvoice` (both repos, 3 Nov 2026); see §9. Owner decision: full scope now.
+**Status:** merged to `main` (both repos); production ClearTax ASP adapter, HMAC webhooks, inbound→purchase bill conversion, 14-day ageing alerts, and PINT AE 1.0.4 golden XML validation added. See §9. Owner decision: full scope now.
 **Date:** 3 Nov 2026. **Branch:** `feat/uae-einvoice` in `nafid-pos` and `nafid-server`.
 **Related:** `vat-uae-integration.md` (VAT 201 / FAF), `gst-phase2a-integration.md` (same provider-adapter pattern for India).
 
@@ -225,24 +225,23 @@ Out of v1 regardless: self-billing, summary/continuous/margin/agent/FTZ transact
 
 The owner asked for the full feature at once. That means outbound B2B/B2G **and** inbound **and** commercial invoices for shops without a TRN. No new dependency was added (`pnpm install` is not allowed in the worktrees), so the UAE schematron rules are ported into `validate.ts` with their official ids. The output was compared with the element order of the official PINT AE 1.0.4 examples. Running the official XSLT (Saxon) is still a manual check to do.
 
-**ASP:** a built-in deterministic **sandbox** ASP is active. ClearTax (recommended first partner), Avalara and TronStride are registered as `CONTRACT_REQUIRED`: their APIs are released only with an agreement, so each needs one adapter file in `services/einvoice/adapters/` once credentials and documentation exist. Before signing, confirm accreditation on the MoF register.
+**ASP:** a built-in deterministic **sandbox** ASP and the **ClearTax UAE** REST adapter (`services/einvoice/adapters/cleartaxAdapter.ts`, configurable via `CLEARTAX_UAE_BASE_URL` or `credentials.base_url`) are active, with HMAC-SHA256 verified webhook handling at `POST /api/einvoice/webhook/:tenantId`. Avalara and TronStride remain `CONTRACT_REQUIRED` until credentials and documentation exist. Before signing, confirm accreditation on the MoF register.
 
 | Piece | Server (`nafid-server`) | POS (`nafid-pos`) |
 |---|---|---|
 | Schema | tenant migration `103_uae_einvoicing.sql` | migration `017-uae-einvoicing.ts` (015 is the card-terminal journal, 016 restaurant mode) |
 | Generator | `services/einvoice/pintAe/{buildXml,validate,codes,parseInbound}.ts`, `mapDocument.ts` | — |
-| ASP | `aspAdapter.ts`, `aspRegistry.ts`, `adapters/sandboxAdapter.ts` | — |
-| Use-cases | `einvoiceService.ts` (build → validate → Peppol lookup → submit → status → inbound; backoff 2 min … 6 h, 10 attempts) | `electron/services/einvoiceService.ts` (status mirror reads, customer profile) |
-| HTTP / IPC | `/api/einvoice/*` (owner-only settings, credentials, retry), `GET /api/sync/einvoice-documents` | `db:getEinvoiceStatuses`, `db:getEinvoiceSummary`, `db:get/saveCustomerEinvoiceProfile`; `src/data/einvoice.ts`, `src/data/cloud/einvoiceCloud.ts` |
+| ASP | `aspAdapter.ts`, `aspRegistry.ts`, `adapters/{sandboxAdapter,cleartaxAdapter}.ts` | — |
+| Use-cases | `einvoiceService.ts` (build → validate → Peppol lookup → submit → status → inbound + HMAC webhook; backoff 2 min … 6 h, 10 attempts) | `electron/services/einvoiceService.ts` (status mirror reads, 14-day ageing summary, customer profile) |
+| HTTP / IPC | `/api/einvoice/*` (owner-only settings, credentials, retry), `POST /api/einvoice/webhook/:tenantId` (HMAC-verified), `GET /api/sync/einvoice-documents` | `db:getEinvoiceStatuses`, `db:getEinvoiceSummary`, `db:getEinvoiceAgeingSummary`, `db:get/saveCustomerEinvoiceProfile`; `src/data/einvoice.ts`, `src/data/cloud/einvoiceCloud.ts` |
 | Sync | stores `invoice_items.uom`, `returns.reason_code` / `credit_note_number`, `customers.einvoice_profile` | `electron/sync/einvoiceSync.ts` runs after a cloud cycle that uploaded records, otherwise at most every 5 minutes (UAE only): `POST /api/einvoice/process`, then pulls statuses; customer pull keeps the profile (`COALESCE`); settings pull carries `uae_*` seller keys |
-| UI (UAE only) | — | Settings → **UAE E-Invoicing** (seller identity, mode / ASP / start date / credentials, *Send now*, status counts, received supplier invoices); customer detail **E-invoicing (UAE)** panel; Sales History **E-invoice** column with error and paper-copy tooltip |
-| Tests | `tests/einvoicePintAe.test.ts` (12), `syncInvoices.test.ts` (uom), golden snapshot | `tests/unit/uaeEinvoice.test.ts` (6), `migrations.mts` checks for 017 |
+| UI (UAE only) | — | Settings → **UAE E-Invoicing** (seller identity, mode / ASP / start date / credentials, *Send now*, status counts, received supplier invoices + **Create Purchase Bill** review modal `InboundPurchaseBillModal.tsx`); Dashboard **14-Day Legal Limit Alert** (`EinvoiceAgeingBanner.tsx` for >3d `NOT_SYNCED`/`QUEUED`/`VALIDATION_FAILED`); customer detail **E-invoicing (UAE)** panel; Sales History **E-invoice** column with error and paper-copy tooltip |
+| Tests | `tests/einvoicePintAe.test.ts`, `tests/einvoiceCleartaxWebhook.test.ts`, `tests/einvoiceGoldenXml.test.ts`, `scripts/validate-pint-ae.mjs`, `syncInvoices.test.ts` (uom), golden snapshot | `tests/unit/uaeEinvoice.test.ts` (ageing, inbound purchase bill, post-VAT guard), `migrations.mts` checks for 017 |
 
 Seller keys: `uae_legal_name`, `uae_tin` (only without a TRN), `uae_trade_license_no`, `uae_trade_license_authority`, `uae_address_street`, `uae_address_city`. The TRN is `shop_gstin` and the emirate is `shop_state`.
 
 **Known limits:**
-- A discount applied after VAT, or a manual total override, fails validation with an explanation. The stored amounts are never rewritten; the POS checkout rule would have to change for those bills.
-- Loyalty points, scrap and return credits are sent as `PrepaidAmount`. Confirm this treatment with the shop's tax adviser.
+- A discount applied after VAT, or a manual total override, fails validation (`nafid-vat-total` / `nafid-grand-total`) with an explanation; `getUaeCheckoutEinvoiceNotice` in `src/utils/einvoice/einvoice.ts` guards against post-VAT discounts. The stored amounts are never rewritten.
+- Loyalty points, scrap and return credits are sent as `PrepaidAmount` (`IBT-113`), not VAT-reducing discounts. Confirm this treatment with the shop's tax adviser.
 - Processing is single-flight per server instance only.
-- Inbound documents are listed and marked; they are not yet turned into purchase bills automatically.
 
