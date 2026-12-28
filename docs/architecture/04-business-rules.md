@@ -431,6 +431,8 @@ Zero-counter recovery: customer directory reads transactionally restore all-thre
 
 Customer directory create/edit rejects another active customer with the same whitespace/case-normalized name or normalized phone (existing last-ten-digit convention). The manual Merge Duplicates header action is removed; historical startup/sync identity reconciliation remains internal. Tests: `loyaltyPersistence` duplicate create/edit regression.
 
+Bill-edit customer typo fixes (28 December 2026): `invoiceEditService.updateInvoice` passes `allowProfileEdit: true` to `upsertCustomerRecord` only when the bill already has a `customer_id` and the payload does not explicitly switch to a different `customer_id`. In `CustomerIdentityService.findOrCreateCustomerAndParty`, a changed phone number that does not match any other active customer/party in the tenant (last-ten-digit check, excluding the customer's own `party_id`) updates the existing customer/party `name` (when non-placeholder) and `phone` in place and marks `sync_status = 'PENDING'` so loyalty history stays intact. Phone edits that match another existing customer still resolve separately so `validateInvoicePointsEdit` blocks moving loyalty activity across customers. `BillingToasts` labels `Update failed:` errors as `UPDATE FAILED` and `Checkout failed:` errors as `CHECKOUT FAILED` instead of `HARDWARE & PRINT ALERT`. Tests: `loyaltyPersistence`.
+
 `electron/services/loyaltyService.ts` is the main-process authority for enabling loyalty, settlement/edit earnings,
 return and cancellation adjustments. Both `loyalty_config.enabled` and `feature_flags.loyalty` must permit loyalty:
 an explicit false wins; if neither setting exists, loyalty is off. Disabled shops cannot newly earn, redeem,
