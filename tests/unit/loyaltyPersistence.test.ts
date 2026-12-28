@@ -180,6 +180,23 @@ describe('invoice edit redemption guards', () => {
     sale(10, 0);
     expect((await updateInvoice({ ...edit, customer_name: 'Customer', customer_phone: '', payment_method: 'PENDING' })).success).toBe(true);
   });
+  it('allows fixing name spelling and phone typo on a bill with loyalty activity when new phone is unused', async () => {
+    sale(10, 0);
+    raw.prepare("UPDATE customers SET name = 'Shaaan', phone = '7025600950' WHERE customer_id = 'c'").run();
+    const res = await updateInvoice({ ...edit, customer_name: 'SHAAN', customer_phone: '7025600956' });
+    expect(res.success).toBe(true);
+    const updated = raw.prepare("SELECT name, phone, current_points_balance FROM customers WHERE customer_id = 'c'").get() as { name: string; phone: string; current_points_balance: number };
+    expect(updated).toEqual({ name: 'SHAAN', phone: '7025600956', current_points_balance: 10 });
+  });
+  it('still blocks phone edits that match another existing customer on a bill with loyalty activity', async () => {
+    sale(10, 0);
+    raw.prepare("UPDATE customers SET name = 'SHAAN', phone = '7025600950' WHERE customer_id = 'c'").run();
+    raw.prepare("INSERT INTO customers (customer_id, tenant_id, name, phone) VALUES ('other', 't', 'Other', '9847000001')").run();
+    const res = await updateInvoice({ ...edit, customer_name: 'SHAAN', customer_phone: '9847000001' });
+    expect(res.success).toBe(false);
+    expect(res.error).toContain('Cancel and reissue a bill with loyalty activity');
+    expect(balance()).toBe(10);
+  });
 });
 
 it('invoice balance snapshots preserve debt after a spent award is reversed', () => {

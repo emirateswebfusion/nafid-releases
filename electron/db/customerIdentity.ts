@@ -41,7 +41,7 @@ export class CustomerIdentityService {
      * customer row is written only when a field changes and its `last_purchase_date` is left alone; a new customer gets
      * `purchaseAt` (its latest invoice time) instead of now.
      */
-    opts?: { history?: boolean; purchaseAt?: string | null }
+    opts?: { history?: boolean; purchaseAt?: string | null; allowProfileEdit?: boolean }
   ): { customer_id: string; party_id: string; isNew: boolean } | null {
     if (!db || !tenantId) return null;
 
@@ -99,7 +99,28 @@ export class CustomerIdentityService {
         const candPhone = String(candidateCust?.phone || candidateParty?.phone || '').replace(/\D/g, '');
         const candLast10 = candPhone.length >= 7 ? candPhone.slice(-10) : candPhone;
         const inputLast10 = phoneClean.length >= 7 ? phoneClean.slice(-10) : phoneClean;
-        const phoneContradicts = Boolean(candLast10 && inputLast10 && candLast10 !== inputLast10);
+        let phoneContradicts = Boolean(candLast10 && inputLast10 && candLast10 !== inputLast10);
+
+        if (phoneContradicts && opts?.allowProfileEdit && inputLast10.length >= 7) {
+          const conflictingCust = db.prepare<unknown[], { customer_id: string }>(`
+            SELECT customer_id FROM customers
+            WHERE tenant_id = ? AND customer_id != ? AND (is_deleted IS NULL OR is_deleted = 0)
+              AND phone IS NOT NULL
+              AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') LIKE ?
+            LIMIT 1
+          `).get(tenantId, rawData.customer_id, `%${inputLast10}`);
+          const conflictingParty = db.prepare<unknown[], { party_id: string }>(`
+            SELECT party_id FROM parties
+            WHERE tenant_id = ? AND party_id != ? AND (is_deleted IS NULL OR is_deleted = 0)
+              AND (party_type LIKE '%CUSTOMER%' OR party_type IS NULL)
+              AND phone IS NOT NULL
+              AND REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') LIKE ?
+            LIMIT 1
+          `).get(tenantId, candidateParty?.party_id || rawData.customer_id, `%${inputLast10}`);
+          if (!conflictingCust && !conflictingParty) {
+            phoneContradicts = false;
+          }
+        }
 
         if (!phoneContradicts) {
           existingCustomer = candidateCust;
@@ -229,12 +250,19 @@ export class CustomerIdentityService {
       let finalCustomerId = existingCustomer?.customer_id;
       let finalPartyId = existingParty?.party_id;
 
+      const allowProfileEdit = Boolean(opts?.allowProfileEdit && rawData.customer_id && existingCustomer?.customer_id === rawData.customer_id);
+      const isRealInputName = Boolean(name && !['customer', 'walk-in', 'walk in', 'default'].includes(name.toLowerCase()));
+
       // ========== PROCESS CUSTOMER ==========
       if (existingCustomer) {
         try {
           const custHasRealName = existingCustomer.name && !['customer', 'walk-in', 'walk in', 'default'].includes((existingCustomer.name as string).trim().toLowerCase());
-          const finalCustName = custHasRealName ? existingCustomer.name : (displayName || existingCustomer.name);
-          const finalCustPhone = (existingCustomer.phone && (existingCustomer.phone as string).trim() !== '') ? existingCustomer.phone : (phone || null);
+          const finalCustName = (allowProfileEdit && isRealInputName)
+            ? displayName
+            : (custHasRealName ? existingCustomer.name : (displayName || existingCustomer.name));
+          const finalCustPhone = (allowProfileEdit && phone)
+            ? phone
+            : ((existingCustomer.phone && (existingCustomer.phone as string).trim() !== '') ? existingCustomer.phone : (phone || null));
           const finalCustAddress = (existingCustomer.address && (existingCustomer.address as string).trim() !== '') ? existingCustomer.address : (address || null);
           const finalCustGstin = (existingCustomer.gstin && (existingCustomer.gstin as string).trim() !== '') ? existingCustomer.gstin : (gstin || null);
           const finalCustNotes = (existingCustomer.notes && (existingCustomer.notes as string).trim() !== '') ? existingCustomer.notes : (notes || null);
@@ -255,6 +283,7 @@ export class CustomerIdentityService {
               SET name = ?, phone = ?, address = ?,
                   gstin = ?, notes = ?,
                   is_deleted = 0,
+                  sync_status = CASE WHEN sync_status = 'SYNCED' THEN 'PENDING' ELSE sync_status END,
                   last_purchase_date = ?,
                   updated_at = CURRENT_TIMESTAMP
               WHERE customer_id = ?
@@ -315,18 +344,23 @@ export class CustomerIdentityService {
       // ========== PROCESS PARTY ==========
       if (existingParty) {
         try {
+          const allowPartyProfileEdit = Boolean(opts?.allowProfileEdit && rawData.customer_id && existingParty.party_id === rawData.customer_id);
           const partyHasRealName = existingParty.name && !['customer', 'walk-in', 'walk in', 'default'].includes((existingParty.name as string).trim().toLowerCase());
-          const finalPartyName = partyHasRealName ? existingParty.name : (displayName || existingParty.name);
-          const finalPartyPhone = (existingParty.phone && (existingParty.phone as string).trim() !== '') ? existingParty.phone : (phone || null);
+          const finalPartyName = (allowPartyProfileEdit && isRealInputName)
+            ? displayName
+            : (partyHasRealName ? existingParty.name : (displayName || existingParty.name));
+          const finalPartyPhone = (allowPartyProfileEdit && phone)
+            ? phone
+            : ((existingParty.phone && (existingParty.phone as string).trim() !== '') ? existingParty.phone : (phone || null));
           const finalPartyAddress = (existingParty.address && (existingParty.address as string).trim() !== '') ? existingParty.address : (address || null);
           const finalPartyGstin = (existingParty.gstin && (existingParty.gstin as string).trim() !== '') ? existingParty.gstin : (gstin || null);
           const finalPartyNotes = (existingParty.notes && (existingParty.notes as string).trim() !== '') ? existingParty.notes : (notes || null);
 
           const wasDeleted = existingParty.is_deleted === 1;
-          const phoneChanged = !existingParty.phone && finalPartyPhone;
+          const phoneChanged = finalPartyPhone !== existingParty.phone && Boolean(finalPartyPhone);
           const addrChanged = !existingParty.address && finalPartyAddress;
           const gstinChanged = !existingParty.gstin && finalPartyGstin;
-          const nameChanged = !partyHasRealName && finalPartyName !== existingParty.name;
+          const nameChanged = finalPartyName !== existingParty.name && (!partyHasRealName || allowPartyProfileEdit);
 
           if (wasDeleted || phoneChanged || addrChanged || gstinChanged || nameChanged) {
             db.prepare<unknown[], IdentityRow>(`
@@ -523,7 +557,7 @@ export function upsertCustomerRecord(
   rawName?: string | null,
   rawPhone?: string | null,
   rawAddress?: string | null,
-  opts?: { history?: boolean; purchaseAt?: string | null; customer_id?: string | null; gstin?: string | null }
+  opts?: { history?: boolean; purchaseAt?: string | null; customer_id?: string | null; gstin?: string | null; allowProfileEdit?: boolean }
 ): string | null {
   // Delegate to the new unified CustomerIdentityService for consistency
   const result = CustomerIdentityService.findOrCreateCustomerAndParty(db, tenantId, {

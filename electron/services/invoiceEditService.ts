@@ -172,6 +172,7 @@ export async function updateInvoice(payload: {
   const transaction = db.transaction(() => {
     validateInvoiceReturnQuantities(db, existingInv.tenant_id || payload.tenant_id, payload.invoice_id, items || []);
     const targetCustId = invoice.customer_id || existingInv.customer_id || null;
+    const isSameCustomerEdit = Boolean(existingInv.customer_id && (!invoice.customer_id || invoice.customer_id === existingInv.customer_id));
     const customerId = upsertCustomerRecord(
       db,
       payload.tenant_id || 'global',
@@ -181,6 +182,7 @@ export async function updateInvoice(payload: {
       {
         customer_id: targetCustId,
         gstin: invoice.customer_gstin,
+        allowProfileEdit: isSameCustomerEdit,
       }
     );
 
