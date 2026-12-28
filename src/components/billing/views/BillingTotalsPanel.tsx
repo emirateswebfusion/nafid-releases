@@ -1,4 +1,5 @@
-import { isVatStore } from '../../../utils/localization/storeProfile';
+import { getStoreVatInclusive, isUaeStore, isVatStore } from '../../../utils/localization/storeProfile';
+import { getUaeCheckoutEinvoiceNotice } from '../../../utils/einvoice/einvoice';
 import type * as B from '../billingTypes';
 import React from 'react';
 import type { DeductionState } from './DeductionEditor';
@@ -303,6 +304,24 @@ export const BillingTotalsPanel: React.FC<BillingTotalsPanelProps> = ({
         />
 
 
+
+        {isUaeStore() && !isReturnMode && !isQuotationMode && !isScrapMode && (() => {
+          const notice = getUaeCheckoutEinvoiceNotice({
+            subtotal,
+            discount,
+            totalTax,
+            grandTotal: rawDisplayGrandTotal,
+            prepaidCredits: storeScrapDeduction + storeReturnDeduction,
+            isVatInclusive: getStoreVatInclusive(),
+          });
+          if (!notice.warning && !notice.prepaidNote) return null;
+          return (
+            <div className="space-y-1 text-[10px] leading-snug">
+              {notice.warning && <p className="text-amber-600 dark:text-amber-400 font-semibold">{notice.warning}</p>}
+              {notice.prepaidNote && <p className="text-muted-foreground">{notice.prepaidNote}</p>}
+            </div>
+          );
+        })()}
 
         {/* Action buttons (Dynamic responsive scaling based on desktop screen size) */}
         <TotalsActionButtons

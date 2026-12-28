@@ -31,9 +31,18 @@ export interface BuyerEinvoiceProfile {
 /** `db:getCustomerEinvoiceProfile` row. */
 export type CustomerEinvoiceRow = Pick<CustomersRow, 'customer_id' | 'name' | 'phone' | 'address' | 'gstin' | 'einvoice_profile'>;
 
+export interface EinvoiceAgeingSummary {
+  total_count: number;
+  not_synced_count: number;
+  queued_count: number;
+  failed_count: number;
+  oldest_created_at: string | null;
+}
+
 export const einvoiceApi = bindBridge({
   getStatuses: 'dbGetEinvoiceStatuses',
   getSummary: 'dbGetEinvoiceSummary',
+  getAgeingSummary: 'dbGetEinvoiceAgeingSummary',
   getCustomerProfile: 'dbGetCustomerEinvoiceProfile',
   saveCustomerProfile: 'dbSaveCustomerEinvoiceProfile',
 });

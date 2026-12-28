@@ -88,3 +88,32 @@ export function einvoiceErrorLines(errors: string | null | undefined): string[] 
     return [];
   }
 }
+
+/**
+ * Checkout guard/guidance for UAE B2B/B2G e-invoices:
+ * - Discounts must be applied pre-VAT (IBG-20 Document Allowance); post-VAT discounts or manual total overrides fail PINT AE VAT reconciliation.
+ * - Scrap, return, and loyalty credits are transmitted as PrepaidAmount (IBT-113), not VAT-reducing discounts.
+ */
+export function getUaeCheckoutEinvoiceNotice(params: {
+  subtotal: number;
+  discount: number;
+  totalTax: number;
+  grandTotal: number;
+  prepaidCredits: number;
+  isVatInclusive?: boolean;
+}): { warning: string | null; prepaidNote: string | null } {
+  const { subtotal, discount, totalTax, grandTotal, prepaidCredits, isVatInclusive = false } = params;
+  let warning: string | null = null;
+  if (discount > 0 && subtotal > 0 && totalTax > 0) {
+    const expectedGrand = isVatInclusive
+      ? Math.round((subtotal - discount) * 100) / 100
+      : Math.round((subtotal - discount + totalTax) * 100) / 100;
+    if (Math.abs(expectedGrand - grandTotal) > 0.05) {
+      warning = 'Post-VAT discount or manual total override detected: UAE PINT AE e-invoices require discounts to be applied pre-VAT.';
+    }
+  }
+  const prepaidNote = prepaidCredits > 0
+    ? 'Settled scrap/return/loyalty credits are recorded as PrepaidAmount (IBT-113) on the UAE e-invoice.'
+    : null;
+  return { warning, prepaidNote };
+}

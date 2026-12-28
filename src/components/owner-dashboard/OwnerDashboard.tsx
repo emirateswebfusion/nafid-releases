@@ -15,6 +15,7 @@ import { useOwnerDashboardEffects } from './hooks/useOwnerDashboardEffects';
 import { useDashboardCards } from './hooks/useDashboardCards';
 import { useDashboardCardOrdering } from './hooks/useDashboardCardOrdering';
 import { DashboardCardGrid } from './views/DashboardCardGrid';
+import { EinvoiceAgeingBanner } from './views/EinvoiceAgeingBanner';
 import { ReorderModeBanner } from './views/ReorderModeBanner';
 import { DashboardHeader } from './views/DashboardHeader';
 import { TaskBridgeFeedbackFAB } from '../taskbridge/TaskBridgeFeedbackModal';
@@ -78,6 +79,8 @@ export function OwnerDashboard({ isSyncing, syncProgress, syncComplete, shuffled
                         setIsEditMode={setIsEditMode} od={od}
                     />
                 )}
+
+                <EinvoiceAgeingBanner tenantId={tenantId} />
 
                 <DashboardCardGrid
                     handleDashboardCardDragEnd={handleDashboardCardDragEnd}
