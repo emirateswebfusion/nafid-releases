@@ -344,7 +344,12 @@ export class CustomerIdentityService {
       // ========== PROCESS PARTY ==========
       if (existingParty) {
         try {
-          const allowPartyProfileEdit = Boolean(opts?.allowProfileEdit && rawData.customer_id && existingParty.party_id === rawData.customer_id);
+          const allowPartyProfileEdit = Boolean(
+            opts?.allowProfileEdit && rawData.customer_id && (
+              existingParty.party_id === rawData.customer_id ||
+              existingCustomer?.customer_id === rawData.customer_id
+            )
+          );
           const partyHasRealName = existingParty.name && !['customer', 'walk-in', 'walk in', 'default'].includes((existingParty.name as string).trim().toLowerCase());
           const finalPartyName = (allowPartyProfileEdit && isRealInputName)
             ? displayName
