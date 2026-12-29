@@ -36,7 +36,7 @@ export function useCartLocalInputsSync(ctx: UseCartLocalInputsSyncContext) {
     });
     // Pcs/Kg local strings: initialise for new items, clean up removed items.
     // Do NOT overwrite if the user is mid-edit (key already present).
-    const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+    const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
     setLocalPcsStr(prev => {
       const next = { ...prev };
       let changed = false;

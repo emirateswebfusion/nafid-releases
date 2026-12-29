@@ -226,7 +226,7 @@ export const InventoryFormView: React.FC<InventoryFormViewProps> = ({
             <div className="flex items-center justify-between px-4 py-3">
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 bg-muted/50 border border-border rounded-xl p-0.5 px-2 shadow-sm">
-                  <span className="text-muted-foreground text-sm font-bold">Qty{['Kgs', 'Grams', 'Mtrs', 'Ltrs'].includes(formData.uom) ? ` (${formData.domain_attributes?.pcs ? 'Pcs' : formData.uom})` : ''}:</span>
+                  <span className="text-muted-foreground text-sm font-bold">Qty{['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'].includes(formData.uom) ? ` (${formData.domain_attributes?.pcs ? 'Pcs' : formData.uom})` : ''}:</span>
                   <input 
                     type="number" 
                     min="1" 

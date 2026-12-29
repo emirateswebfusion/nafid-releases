@@ -36,7 +36,7 @@ export function usePurchaseQuickProduct(ctx: UsePurchaseQuickProductContext) {
       const purchasePrice = Number(newProductPurchasePrice) || 0;
       const basePrice = Number(newProductBasePrice) || purchasePrice;
       const selectedGrade = newProductGradeId ? newProductGrades.find(g => g.grade_id === newProductGradeId) : null;
-      const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+      const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
       const isWeightBilling = weightUoms.includes((newProductUom || '').toLowerCase());
       const billingType: 'WEIGHT' | 'PIECE' = isWeightBilling ? 'WEIGHT' : 'PIECE';
       const rawPcs = Number(newProductPcs) || 0;
@@ -152,7 +152,7 @@ export function usePurchaseQuickProduct(ctx: UsePurchaseQuickProductContext) {
     const purchasePrice = Number(newProductPurchasePrice) || 0;
     const basePrice = Number(newProductBasePrice) || purchasePrice;
     const selectedGrade = newProductGradeId ? newProductGrades.find(g => g.grade_id === newProductGradeId) : null;
-    const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+    const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
     const isWeightBilling = weightUoms.includes((newProductUom || '').toLowerCase());
     const billingType: 'WEIGHT' | 'PIECE' = isWeightBilling ? 'WEIGHT' : 'PIECE';
     const rawPcs = Number(newProductPcs) || 0;

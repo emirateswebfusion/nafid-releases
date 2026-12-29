@@ -236,7 +236,7 @@ export function useProductFormHandlers(ctx: UseProductFormHandlersContext) {
     const qty = Number(newProductStock) || 0;
     const isGstProduct = (invoiceType === 'GST') || newProductIsGstApplicable;
 
-    const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+    const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
     const isWeightBilling = weightUoms.includes((newProductUom || '').toLowerCase());
     const billingType: 'WEIGHT' | 'PIECE' = isWeightBilling ? 'WEIGHT' : 'PIECE';
 

@@ -29,7 +29,7 @@ export function generateBoxedHtml(data: InvoiceData, title: string): string {
     const displayName = formatItemNameForBill(item.name, item.isCombo);
     const brandHtml = bs?.showBrandName !== false && item.brand ? ` <span style="font-size:9.5px; color:#333; font-weight: 600;">(${item.brand})</span>` : '';
     const uomLower = (item.unit || '').trim().toLowerCase();
-    const isWeightProd = item.billing_type === 'WEIGHT' || ['kg', 'kgs', 'g', 'gram', 'grams', 'gm', 'gms', 'ltr', 'ltrs', 'ml', 'mtr', 'mtrs'].includes(uomLower);
+    const isWeightProd = item.billing_type === 'WEIGHT' || ['kg', 'kgs', 'g', 'gram', 'grams', 'gm', 'gms', 'ltr', 'ltrs', 'ml', 'mtr', 'mtrs', 'sq ft', 'sqft'].includes(uomLower);
     const pcsNum = (item.pieces_override != null && item.pieces_override > 0) ? item.pieces_override : ((item.pieces_sold != null && item.pieces_sold > 0) ? item.pieces_sold : undefined);
     const pcsHtml = (isWeightProd && pcsNum != null && !fmt.isWeightHidden) ? ` <span style="font-size:9.5px; color:#4b5563; font-weight: 600;">(${pcsNum} Pcs)</span>` : '';
     const comboHtml = item.isCombo && item.combo_items && item.combo_items.length > 0

@@ -60,7 +60,7 @@ export const ALL_QUICK_COLUMNS: ColumnDefinition[] = [
     shortLabel: 'UOM',
     type: 'select',
     minWidth: 'min-w-[90px]',
-    options: ['Pcs', 'Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Box', 'Dozen'].map(u => ({ value: u, label: u }))
+    options: ['Pcs', 'Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft', 'Box', 'Dozen'].map(u => ({ value: u, label: u }))
   },
   {
     id: 'taxRate',

@@ -90,12 +90,12 @@ export function useInventoryFormHandlers(ctx: UseInventoryFormHandlersContext) {
       }
 
       if (field === 'uom') {
-        const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs'];
+        const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'];
         next.billing_type = weightUoms.includes(value as string) ? 'WEIGHT' : 'PIECE';
         setPrintQuantity(1);
       }
 
-      if (field === 'current_stock' && view === 'add' && !['Kgs', 'Grams', 'Mtrs', 'Ltrs'].includes(prev.uom)) {
+      if (field === 'current_stock' && view === 'add' && !['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'].includes(prev.uom)) {
         setPrintQuantity(value === '' ? '' : value as string | number);
       }
 
