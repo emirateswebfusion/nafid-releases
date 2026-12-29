@@ -85,7 +85,7 @@ export function addProduct(p: ProductInput) {
     const cleanItemCode = (p.item_code && String(p.item_code).trim() !== '') ? String(p.item_code).trim() : null;
     const cleanName = (p.name && String(p.name).trim()) ? String(p.name).trim() : '';
     const cleanBrand = (p.brand_manufacturer && String(p.brand_manufacturer).trim()) ? String(p.brand_manufacturer).trim() : '';
-    const billingType = (['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'].includes((p.uom || '').toLowerCase()) ? 'WEIGHT' : (p.billing_type || 'PIECE'));
+    const billingType = (['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'].includes((p.uom || '').toLowerCase()) ? 'WEIGHT' : (p.billing_type || 'PIECE'));
     const gstApplicable = resolveGstApplicability(p.is_gst_applicable, p.hsn_sac_code);
     const domainAttrs = typeof p.domain_attributes === 'string' ? p.domain_attributes : JSON.stringify(p.domain_attributes ?? {});
 
@@ -265,7 +265,7 @@ export function updateProduct(p: ProductInput) {
        p.discount_flat ?? null,
        p.offer_price ?? null,
        p.is_deleted ?? 0,
-       (['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'].includes((p.uom || '').toLowerCase()) ? 'WEIGHT' : (p.billing_type || 'PIECE')),
+       (['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'].includes((p.uom || '').toLowerCase()) ? 'WEIGHT' : (p.billing_type || 'PIECE')),
        p.grade_id || null,
        p.pricing_mode || 'FIXED_PRICE',
        p.average_weight_per_piece ?? null,

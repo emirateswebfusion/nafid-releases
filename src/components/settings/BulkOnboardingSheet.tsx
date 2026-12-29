@@ -163,7 +163,7 @@ export function BulkOnboardingSheet({ onClose }: { onClose: () => void }) {
         if (found) matchedGradeId = found.grade_id;
       }
 
-      const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs'];
+      const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'];
       const billing_type: 'PIECE'|'WEIGHT' = weightUoms.includes(uom.trim()) ? 'WEIGHT' : 'PIECE';
 
       const newData: RowData = {
@@ -277,7 +277,7 @@ export function BulkOnboardingSheet({ onClose }: { onClose: () => void }) {
       row.billing_type = value as RowData['billing_type'];
     } else if (field === 'uom') {
       row.uom = value as string;
-      const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs'];
+      const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'];
       row.billing_type = weightUoms.includes(value as string) ? 'WEIGHT' : 'PIECE';
     } else {
       (row as unknown as Record<keyof RowData, string | boolean>)[field] = value;
@@ -634,7 +634,7 @@ export function BulkOnboardingSheet({ onClose }: { onClose: () => void }) {
                     <td className="p-1 text-center"><input type="checkbox" checked={row.is_gst_applicable} onChange={(e) => updateRow(index, 'is_gst_applicable', e.target.checked)} className="w-4 h-4 accent-primary" /></td>
                     <td className="p-1"><input type="text" value={row.tax_rate_percent} onChange={(e) => updateRow(index, 'tax_rate_percent', e.target.value.replace(/[^0-9.]/g, ''))} className="w-full bg-transparent px-2 py-1.5 outline-none border border-transparent focus:border-primary rounded-md" disabled={!row.is_gst_applicable} /></td>
                     <td className="p-1">
-                      <Select value={row.uom} onChange={v => updateRow(index, 'uom', v)} options={['Pcs','Kgs','Grams','Mtrs','Ltrs','Box','Dozen'].map(u => ({value:u,label:u}))} />
+                      <Select value={row.uom} onChange={v => updateRow(index, 'uom', v)} options={['Pcs','Kgs','Grams','Mtrs','Ltrs','Sq Ft','Box','Dozen'].map(u => ({value:u,label:u}))} />
                     </td>
                     <td className="p-1 text-center sticky right-0 bg-card z-10">
                       <button onClick={() => removeRow(index)} className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors opacity-0 group-hover:opacity-100"><Trash className="w-4 h-4" /></button>

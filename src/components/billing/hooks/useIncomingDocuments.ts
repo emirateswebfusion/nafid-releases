@@ -116,8 +116,8 @@ export function useIncomingDocuments(ctx: UseIncomingDocumentsContext) {
           const productId = item.product_id || item.item_id || `edit-${Date.now()}-${Math.random()}`;
           const p = productMap[item.product_id];
           const isPcsWeight = item.billing_type === 'WEIGHT' ||
-                              (p && (p.billing_type === 'WEIGHT' || ['kgs', 'grams', 'mtrs', 'ltrs', 'kg', 'gram', 'mtr', 'ltr'].includes((p.uom || '').toLowerCase()))) ||
-                              ['kgs', 'grams', 'mtrs', 'ltrs', 'kg', 'gram', 'mtr', 'ltr'].includes((item.uom || item.unit || '').toLowerCase()) ||
+                              (p && (p.billing_type === 'WEIGHT' || ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'].includes((p.uom || '').toLowerCase()))) ||
+                              ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'].includes((item.uom || item.unit || '').toLowerCase()) ||
                               (item.pieces_sold != null && item.pieces_sold > 0 && Number(item.quantity) !== Number(item.pieces_sold)) ||
                               (item.pieces_override != null && item.pieces_override > 0 && Number(item.quantity) !== Number(item.pieces_override));
 
@@ -500,7 +500,7 @@ export function useIncomingDocuments(ctx: UseIncomingDocumentsContext) {
             }
           }
 
-          const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+          const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
           const effectiveUom = item.uom || catProd?.uom || 'PCS';
           const isWeightType = item.billing_type === 'WEIGHT' || catProd?.billing_type === 'WEIGHT' || weightUoms.includes(effectiveUom.toLowerCase());
 

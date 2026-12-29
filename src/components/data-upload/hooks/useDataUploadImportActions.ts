@@ -103,7 +103,7 @@ export function useDataUploadImportActions(ctx: UseDataUploadImportActionsContex
           uom: r.data.uom || 'Pcs',
           hsn_sac_code: r.data.hsn_sac_code || null,
           domain_attributes: JSON.stringify({ paper_stock: r.data.paper_stock, gst_purchase_price: r.data.gst_purchase_price, paper_mrp: r.data.paper_mrp }),
-          billing_type: r.data.billing_type === 'WEIGHT' || r.data.billing_type === 'PIECE' ? r.data.billing_type : ['kg', 'kgs', 'g', 'gram', 'grams', 'm', 'mtr', 'mtrs', 'meter', 'metre', 'l', 'ltr', 'ltrs', 'litre', 'liter'].includes(r.data.uom.toLowerCase()) ? 'WEIGHT' : 'PIECE',
+          billing_type: r.data.billing_type === 'WEIGHT' || r.data.billing_type === 'PIECE' ? r.data.billing_type : ['kg', 'kgs', 'g', 'gram', 'grams', 'm', 'mtr', 'mtrs', 'meter', 'metre', 'l', 'ltr', 'ltrs', 'litre', 'liter', 'sq ft', 'sqft', 'sq.ft', 'sq. ft', 'sq feet', 'sqfeet', 'sft'].includes(r.data.uom.toLowerCase()) ? 'WEIGHT' : 'PIECE',
           pricing_mode: 'FIXED_PRICE',
           discount_percent: r.data.discount_percent != null ? Number(r.data.discount_percent) : null,
           discount_flat: r.data.discount_flat != null ? Number(r.data.discount_flat) : null,

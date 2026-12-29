@@ -40,7 +40,7 @@ export const CartReturnRow: React.FC<CartReturnRowProps> = ({
   const rawTotal = rawRate * qtyText;
   const avail = item.availableToReturn ?? 0;
 
-  const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+  const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
   const isPiecesWeight = item.billing_type === 'WEIGHT' || weightUoms.includes((item.uom || '').toLowerCase());
   const pieces = item.pieces_override ?? 1;
 

@@ -74,7 +74,7 @@ export const CartItemRow: React.FC<CartItemRowProps> = ({
 }) => {
   const { canEditPrice, canDiscount, canViewCost } = useBillingPermissions();
   const rate = listRate(item);
-  const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+  const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
   const isPiecesWeight = item.billing_type === 'WEIGHT' || weightUoms.includes((item.uom || '').toLowerCase());
   const piecesPerKg = Number(item.pieces_per_kg) || 1;
   const weightKg = Number(item.quantity) || 0;

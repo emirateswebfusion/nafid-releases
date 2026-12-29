@@ -190,7 +190,7 @@ export const InventoryTableView: React.FC<InventoryTableViewProps> = ({
                   const totalPcs = da.pcs_stock !== undefined
                     ? (Number(da.pcs_stock) || 0)
                     : (pcsPerKg > 0 ? Math.round(Number(p.current_stock) * pcsPerKg) : (Number(da.pcs) || 0));
-                  const isWeightUom = ['Kgs', 'Grams', 'Mtrs', 'Ltrs'].includes(p.uom ?? '');
+                  const isWeightUom = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'].includes(p.uom ?? '');
                   const formattedStock = isWeightUom 
                     ? `${Number(p.current_stock).toFixed(3)} ${p.uom}`
                     : `${Number(p.current_stock).toFixed(0)} ${p.uom}`;
@@ -288,7 +288,7 @@ export const InventoryTableView: React.FC<InventoryTableViewProps> = ({
                       {/* Real Stock with +/- */}
                       <div className="col-span-2 flex items-center justify-center gap-1">
                         <button 
-                          onClick={() => { if (['Kgs', 'Grams', 'Mtrs', 'Ltrs'].includes(p.uom ?? '')) openAdjustDialog(p, 'reduce'); else applyStockAdjust(p, -1); }} 
+                          onClick={() => { if (['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'].includes(p.uom ?? '')) openAdjustDialog(p, 'reduce'); else applyStockAdjust(p, -1); }} 
                           disabled={adjustingStockId === p.product_id}
                           className="w-7 h-7 flex items-center justify-center rounded-md bg-background border border-border text-muted-foreground hover:bg-muted hover:text-destructive transition-all active:scale-90 disabled:opacity-50 cursor-pointer"
                           title="Reduce Real Stock"
@@ -315,7 +315,7 @@ export const InventoryTableView: React.FC<InventoryTableViewProps> = ({
                           )}
                         </span>
                         <button 
-                          onClick={() => { if (['Kgs', 'Grams', 'Mtrs', 'Ltrs'].includes(p.uom ?? '')) openAdjustDialog(p, 'add'); else applyStockAdjust(p, 1); }} 
+                          onClick={() => { if (['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'].includes(p.uom ?? '')) openAdjustDialog(p, 'add'); else applyStockAdjust(p, 1); }} 
                           disabled={adjustingStockId === p.product_id}
                           className="w-7 h-7 flex items-center justify-center rounded-md bg-background border border-border text-muted-foreground hover:bg-muted hover:text-emerald-500 transition-all active:scale-90 disabled:opacity-50 cursor-pointer"
                           title="Add Real Stock"

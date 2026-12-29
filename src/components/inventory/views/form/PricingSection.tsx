@@ -158,7 +158,7 @@ export function PricingSection({
                     onChange={e => handleInputChange('uom', e.target.value)}
                     className="w-full bg-background border border-border rounded-xl p-2.5 pr-8 text-foreground focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 focus:outline-none transition-all shadow-sm text-sm font-medium appearance-none cursor-pointer"
                   >
-                    {['Pcs', 'Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Box', 'Dozen'].map(u => (
+                    {['Pcs', 'Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft', 'Box', 'Dozen'].map(u => (
                       <option key={u} value={u} className="bg-background text-foreground py-1">
                         {u}
                       </option>
@@ -168,7 +168,7 @@ export function PricingSection({
                 </div>
                 <div className={clsx(
                   "transition-all duration-300 ease-in-out overflow-hidden flex items-center shrink-0",
-                  ['Kgs', 'Grams', 'Mtrs', 'Ltrs'].includes(formData.uom)
+                  ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft'].includes(formData.uom)
                     ? "w-20 opacity-100 scale-100 translate-x-0 ml-0"
                     : "w-0 opacity-0 scale-90 translate-x-4 pointer-events-none -ml-2"
                 )}>

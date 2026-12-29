@@ -273,11 +273,11 @@ export function PurchaseProductFormModal({
                 <Select
                   value={newProductUom}
                   onChange={v => setNewProductUom(v)}
-                  options={['Pcs', 'Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Box', 'Dozen'].map(u => ({ value: u, label: u }))}
+                  options={['Pcs', 'Kgs', 'Grams', 'Mtrs', 'Ltrs', 'Sq Ft', 'Box', 'Dozen'].map(u => ({ value: u, label: u }))}
                   triggerClassName="rounded-xl h-[46px]"
                 />
               </div>
-              <div className={clsx('flex-1 min-w-0 overflow-hidden transition-all duration-500 ease-in-out', (['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'].includes((newProductUom || '').toLowerCase())) ? 'max-w-[250px] opacity-100' : 'max-w-0 opacity-0')}>
+              <div className={clsx('flex-1 min-w-0 overflow-hidden transition-all duration-500 ease-in-out', (['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'].includes((newProductUom || '').toLowerCase())) ? 'max-w-[250px] opacity-100' : 'max-w-0 opacity-0')}>
                 <div className="flex items-center gap-1 mb-1.5">
                   <label className="block text-sm font-bold text-muted-foreground uppercase tracking-wider">Pcs</label>
                   <span className="text-[10px] text-muted-foreground/60 font-normal normal-case">(optional)</span>

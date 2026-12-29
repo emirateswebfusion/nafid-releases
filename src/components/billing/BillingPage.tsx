@@ -383,7 +383,7 @@ export function BillingPage() {
     return sum;
   }, 0);
   const totalPcs = items.reduce((sum, item) => {
-    if (item.billing_type === 'WEIGHT' || ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'].includes((item.uom || '').toLowerCase())) {
+    if (item.billing_type === 'WEIGHT' || ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'].includes((item.uom || '').toLowerCase())) {
       const pieces = item.pieces_override ?? 1;
       return sum + pieces;
     }

@@ -152,7 +152,7 @@ export function formatPrintItem(item: ReceiptItem, bs?: BillSettings, isGstBill?
   const effectiveBs = getEffectiveBillSettings(bs, isGstBill);
   const showWeightDetails = effectiveBs.showWeightDetails !== false;
   const uomLower = (item.unit || '').trim().toLowerCase();
-  const isWeightUnit = ['kg', 'kgs', 'g', 'gram', 'grams', 'gm', 'gms', 'ltr', 'ltrs', 'ml', 'mtr', 'mtrs'].includes(uomLower);
+  const isWeightUnit = ['kg', 'kgs', 'g', 'gram', 'grams', 'gm', 'gms', 'ltr', 'ltrs', 'ml', 'mtr', 'mtrs', 'sq ft', 'sqft'].includes(uomLower);
   const isWeightProduct = item.billing_type === 'WEIGHT' || isWeightUnit ||
                           (item.pieces_sold != null && item.pieces_sold > 0 && Number(item.quantity) !== Number(item.pieces_sold)) ||
                           (item.pieces_override != null && item.pieces_override > 0 && Number(item.quantity) !== Number(item.pieces_override));

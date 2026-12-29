@@ -308,7 +308,7 @@ export function BillingSearchBar({ getTierPriceForProduct, handleSearchKey, hand
 
                   const hasDiscount = finalPrice !== null && finalPrice < basePrice;
                   const displayPrice = hasDiscount ? finalPrice! : basePrice;
-                  const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'kg', 'gram', 'mtr', 'ltr'];
+                  const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
                   const isWeightProduct = p.billing_type === 'WEIGHT' || weightUoms.includes(String(p.uom || '').toLowerCase());
                   let piecesPerKg = Number(p.pieces_per_kg) || 0;
                   if (isWeightProduct && piecesPerKg <= 0 && p.domain_attributes) {

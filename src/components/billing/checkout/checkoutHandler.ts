@@ -83,7 +83,7 @@ export function createCheckoutHandler(ctx: CheckoutContext) {
       }
       // Read PCS directly from DOM input elements (100% reliable — avoids ALL React state closure/batching issues)
       const pcsSnapshot: Record<string, number> = {};
-      const weightUoms = ['Kgs', 'Grams', 'Mtrs', 'Ltrs', 'kg', 'kgs', 'gram', 'grams', 'mtr', 'mtrs', 'ltr', 'ltrs'];
+      const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
       items.forEach(item => {
         const isPiecesWeight = item.billing_type === 'WEIGHT' || weightUoms.includes((item.uom || '').toLowerCase());
         const domInput = isPiecesWeight ? pcsRefs.current[item.product_id] : qtyRefs.current[item.product_id];

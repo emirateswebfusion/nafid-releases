@@ -398,7 +398,7 @@ export function CashierInvoiceModal({
                         const effSgstAmt = Number(item.sgst_amount) || (!isInterItem && itemTax > 0 ? itemTaxSplit.sgst : 0);
                         const effIgstAmt = Number(item.igst_amount) || (isInterItem && itemTax > 0 ? itemTax : 0);
 
-                        const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'kg', 'gram', 'mtr', 'ltr'];
+                        const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
                         const isWeight = item.billing_type === 'WEIGHT' || 
                                          weightUoms.includes((item.unit || '').toLowerCase()) ||
                                          (item.pieces_sold != null && item.pieces_sold > 0 && Number(item.quantity) !== Number(item.pieces_sold));

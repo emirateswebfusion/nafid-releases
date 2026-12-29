@@ -115,7 +115,7 @@ export function InvoiceItemsTable({
                   const effSgstAmt = Number(item.sgst_amount) || (!isInterItem && itemTax > 0 ? itemTaxSplit.sgst : 0);
                   const effIgstAmt = Number(item.igst_amount) || (isInterItem && itemTax > 0 ? itemTax : 0);
 
-                  const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'kg', 'gram', 'mtr', 'ltr'];
+                  const weightUoms = ['kgs', 'grams', 'mtrs', 'ltrs', 'sq ft', 'sqft', 'kg', 'gram', 'mtr', 'ltr'];
                   const itemUnitStr = String(item.unit || item.uom || '').toLowerCase();
                   const isWeight = item.billing_type === 'WEIGHT' || 
                                    weightUoms.includes(itemUnitStr) ||

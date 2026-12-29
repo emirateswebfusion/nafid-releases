@@ -42,6 +42,7 @@ export function mapUnitCodeToUom(unitCode: string): string {
   if (code === 'GRM') return 'Grams';
   if (code === 'LTR') return 'Ltrs';
   if (code === 'MTR') return 'Mtrs';
+  if (code === 'FTK') return 'Sq Ft';
   return 'Pcs';
 }
 
