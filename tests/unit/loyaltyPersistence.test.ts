@@ -183,10 +183,13 @@ describe('invoice edit redemption guards', () => {
   it('allows fixing name spelling and phone typo on a bill with loyalty activity when new phone is unused', async () => {
     sale(10, 0);
     raw.prepare("UPDATE customers SET name = 'Shaaan', phone = '7025600950' WHERE customer_id = 'c'").run();
+    raw.prepare("INSERT INTO parties (party_id, tenant_id, name, phone, party_type) VALUES ('p-linked', 't', 'Shaaan', '7025600950', 'CUSTOMER')").run();
     const res = await updateInvoice({ ...edit, customer_name: 'SHAAN', customer_phone: '7025600956' });
     expect(res.success).toBe(true);
     const updated = raw.prepare("SELECT name, phone, current_points_balance FROM customers WHERE customer_id = 'c'").get() as { name: string; phone: string; current_points_balance: number };
     expect(updated).toEqual({ name: 'SHAAN', phone: '7025600956', current_points_balance: 10 });
+    const updatedParty = raw.prepare("SELECT name, phone FROM parties WHERE party_id = 'p-linked'").get() as { name: string; phone: string };
+    expect(updatedParty).toEqual({ name: 'SHAAN', phone: '7025600956' });
   });
   it('still blocks phone edits that match another existing customer on a bill with loyalty activity', async () => {
     sale(10, 0);
