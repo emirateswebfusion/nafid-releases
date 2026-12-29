@@ -1,3 +1,11 @@
+# Nafid POS v2.2.122
+
+## What's New
+
+- **Linked Party Sync & Customer ID Guard on Bill Edits**: Kept the linked `parties` row in sync during in-place customer typo fixes and required an explicit matching `customer_id` before applying bill-edit profile updates (`customerIdentity.ts`, `invoiceEditService.ts`; PR #170).
+
+**Download:** [Nafid-Setup-2.2.122.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.122/Nafid-Setup-2.2.122.exe)
+
 # Nafid POS v2.2.121
 
 ## What's New
