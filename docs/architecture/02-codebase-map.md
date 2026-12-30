@@ -144,7 +144,7 @@ electron/
     invoiceItemOrder.ts  pure legacy invoice-pull rule: retain surviving local line order; append new incoming lines
     entities/        per-table push + pull: catalog, salesDocs, parties, cash, stockDocs, settings
     localHostServer.ts (LAN server) + lanUpsert.ts (LAN row merge)
-  hardware/          printer (ESC/POS, A4/PDF), receiptWindowPool (pre-warmed reusable receipt window),
+  hardware/          printer (ESC/POS, A4/PDF), receiptWindowPool (lazy-created reusable receipt window),
                      weighingScale (serial), barcodeScanner (keyboard wedge),
                      cardTerminal/ (bank card machine: PaymentTerminal interface, registry, link check, adapters/)
   whatsapp/          Baileys session, invoice sending, shop-closing report (service + IPC; shopClosingSummary = data,

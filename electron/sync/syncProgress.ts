@@ -4,6 +4,7 @@ import { syncState } from './syncState.js';
 import { getAuthConfig } from './syncConfig.js';
 import * as syncProgressSql from '../db/statements/sync/syncProgress.js';
 import { accountSyncNotice } from './accountMetadata.js';
+import { isReusableReceiptWindow } from '../hardware/receiptWindowPool.js';
 
 /** Sync progress and renderer notifications: phases, percent / label updates, cycle completion and online status. */
 export function getTotalPendingRecords(db: import('better-sqlite3').Database, tenantId: string): number {
@@ -49,7 +50,20 @@ export const SYNC_PHASES = [
 ];
 
 function isWindowAlive(win: BrowserWindow | undefined): win is BrowserWindow {
-  return Boolean(win && !win.isDestroyed?.() && !win.webContents?.isDestroyed?.());
+  return Boolean(win && !isReusableReceiptWindow(win) && !win.isDestroyed?.() && !win.webContents?.isDestroyed?.());
+}
+
+const PENDING_CACHE_TTL_MS = 3000;
+let cachedPendingCount: { tenantId: string; count: number; fetchedAt: number } | null = null;
+
+function getCachedPendingRecords(db: import('better-sqlite3').Database, tenantId: string): number {
+  const now = Date.now();
+  if (cachedPendingCount && cachedPendingCount.tenantId === tenantId && now - cachedPendingCount.fetchedAt < PENDING_CACHE_TTL_MS) {
+    return cachedPendingCount.count;
+  }
+  const count = getTotalPendingRecords(db, tenantId);
+  cachedPendingCount = { tenantId, count, fetchedAt: now };
+  return count;
 }
 
 function sendToAllWindows(channel: string, ...args: unknown[]) {
@@ -66,7 +80,7 @@ export function notifyProgress(phaseIndex: number, sender?: WebContents, records
     const db = getDb();
     const config = getAuthConfig();
     const tenantId = config?.tenant_id;
-    const remaining = tenantId ? getTotalPendingRecords(db, tenantId) : 0;
+    const remaining = tenantId ? getCachedPendingRecords(db, tenantId) : 0;
     const synced = totalRecords !== undefined ? totalRecords - remaining : (recordsSynced ?? 0);
     const total = totalRecords ?? remaining + synced;
     syncState.currentSyncProgress = { percent, label: SYNC_PHASES[phaseIndex], recordsSynced: synced, totalRecords: total };

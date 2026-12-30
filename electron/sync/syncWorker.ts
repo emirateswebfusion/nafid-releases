@@ -223,9 +223,13 @@ export function initSyncWorker() {
     syncState.isSyncActive = true;
     const tenantId = initialAuth.tenant_id;
     console.log(`[SyncWorker] ✅ Valid auth or LAN mode detected on startup. tenant_id=${tenantId}, route=${endpoints.primaryRoute}. Background sync ACTIVATED.`);
-    // Immediately run a full sync in background to populate data on secondary terminals
+    // Run a background startup sync if the renderer hasn't already started or completed one
     setTimeout(async () => {
       try {
+        if (syncState.syncInProgress || (syncState.lastCycleAt > 0 && Date.now() - syncState.lastCycleAt < 10000)) {
+          console.log('[SyncWorker] Startup immediate sync skipped (sync already running or just completed).');
+          return;
+        }
         console.log('[SyncWorker] 🚀 Running immediate startup sync to populate data...');
         await runSyncCycle();
         notifyRenderer('startup-immediate-sync');
