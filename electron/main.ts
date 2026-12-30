@@ -5,7 +5,6 @@ import dotenv from 'dotenv';
 import log from 'electron-log/main';
 
 import { initDb, getDb } from './db/localDb.js';
-import { autoDeduplicateCustomersAndParties } from './db/customerDedupe.js';
 import { initPrinter } from './hardware/printer.js';
 import { initWeighingScale } from './hardware/weighingScale.js';
 import { initBarcodeScanner } from './hardware/barcodeScanner.js';
@@ -344,13 +343,6 @@ app.whenReady().then(async () => {
   }
   initDb();
   log.info('[Main] Database initialized');
-
-  try {
-    const dedupResult = autoDeduplicateCustomersAndParties();
-    log.info(`[Main] Auto-deduplication completed: ${dedupResult.merged_customers} customers, ${dedupResult.merged_parties} parties merged`);
-  } catch (e) {
-    log.warn('[Main] Auto-deduplication failed (non-fatal):', (e as Error).message);
-  }
 
   setupCSP();
   mainWindow = createWindow();

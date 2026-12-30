@@ -63,6 +63,11 @@ export function releaseReceiptWindow(win: BrowserWindow, isReusable: boolean, ke
   }
 }
 
+/** Returns true if the given window is the hidden reusable thermal receipt renderer. */
+export function isReusableReceiptWindow(win: BrowserWindow | undefined): boolean {
+  return Boolean(win && reusableReceiptWindow && win === reusableReceiptWindow);
+}
+
 /** Closes the cached receipt window on app shutdown. */
 export function closeReusableReceiptWindow(): void {
   receiptWindowBusy = false;

@@ -10,7 +10,7 @@ import { buildEscPDocument, type EscPOptions } from './escP.js';
 import { sendRawToPrinter } from './rawSpooler.js';
 import type { BulkPrintItem } from './printingTypes.js';
 import { getPrinterConfig, getPrintFormatConfig, getLabelCodeType } from './printerConfig.js';
-import { acquireReceiptWindow, releaseReceiptWindow, warmReceiptWindow, closeReusableReceiptWindow } from './receiptWindowPool.js';
+import { acquireReceiptWindow, releaseReceiptWindow, closeReusableReceiptWindow } from './receiptWindowPool.js';
 
 let currentBulkPrintItems: BulkPrintItem[] = [];
 let currentReceiptText: string = '';
@@ -27,10 +27,10 @@ export function initPrinter() {
     return printers;
   });
 
-  // Pre-warm printer list and hidden receipt window in background shortly after startup
+  // Pre-warm printer list in background shortly after startup.
+  // The reusable receipt window is created lazily on the first thermal print so startup avoids spawning an extra renderer.
   setTimeout(() => {
     getSystemPrinters().catch(() => {});
-    warmReceiptWindow();
   }, 2000);
 
   app.once('before-quit', () => {
