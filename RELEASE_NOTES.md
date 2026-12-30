@@ -1,3 +1,13 @@
+# Nafid POS v2.2.123
+
+## What's New
+
+- **Non-Cash Party-to-Party Journal Transfers**: Added `PartyTransferModal` and `partyTransferService` (`PartyManager.tsx`, `LedgerEntries.tsx`, `partyLedger.ts`) to transfer balances between customers and suppliers via non-cash journal entries (PR #173).
+- **Sq Ft Product Unit & Decimal Billing**: Added `Sq Ft` as a product unit with decimal quantity billing, inventory, purchase, and receipt/invoice printing support (`productsService.ts`, `BillingPage.tsx`, `InventoryFormView.tsx`, `receiptCore.ts`; PR #171).
+- **Startup & Sync Performance**: Removed duplicate startup deduplication, lazy-loaded the receipt print window (`receiptWindowPool.ts`, `printer.ts`), and reduced sync worker progress overhead (`syncWorker.ts`, `syncProgress.ts`; PR #172).
+
+**Download:** [Nafid-Setup-2.2.123.exe](https://github.com/emirateswebfusion/nafid-releases/releases/download/v2.2.123/Nafid-Setup-2.2.123.exe)
+
 # Nafid POS v2.2.122
 
 ## What's New
