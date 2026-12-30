@@ -117,7 +117,7 @@ electron/
       invoiceCheckoutService.ts · heldBillsService.ts · invoiceQueryService.ts
       invoiceEditService.ts · bosConversionService.ts
     productsService · gradesService · pricingTiersService · combosService
-    customersService · partiesService · partyLedgerService · ledgerPaymentAccounts
+    customersService · partiesService · partyLedgerService · partyTransferService · ledgerPaymentAccounts
     customerCreditService (credit limits/overdue) · quotationsService · returnsService · warrantiesService
     scrapService · purchasesService · cashierService · cashDrawerService · cashRegisterLedgerService (shared live/history cash projection) · paymentSourcesService
     staffService (staff, biller PIN, staff ledger, attendance) · localAuthService (offline login)

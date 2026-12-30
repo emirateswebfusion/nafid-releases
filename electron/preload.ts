@@ -309,6 +309,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   dbUpdatePartyLedgerEntry: (entry: unknown) => ipcRenderer.invoke('db:updatePartyLedgerEntry', entry),
   dbDeletePartyLedgerEntry: (ledger_id: string, party_id: string) => ipcRenderer.invoke('db:deletePartyLedgerEntry', { ledger_id, party_id }),
   dbRestorePartyLedgerEntry: (ledger_id: string, party_id: string) => ipcRenderer.invoke('db:restorePartyLedgerEntry', { ledger_id, party_id }),
+  dbAddPartyTransfer: (payload: unknown) => ipcRenderer.invoke('db:addPartyTransfer', payload),
+  dbDeletePartyTransfer: (payload: { tenant_id: string; reference_number: string }) => ipcRenderer.invoke('db:deletePartyTransfer', payload),
 
   // Cashier & Settlement
   dbCashierGetDrawer: (params: { tenant_id: string; business_date?: string }) => ipcRenderer.invoke('db:cashier:getDrawer', params),

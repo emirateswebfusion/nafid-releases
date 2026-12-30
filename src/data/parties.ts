@@ -47,4 +47,6 @@ export const partiesApi = bindBridge({
   updatePartyLedgerEntry: 'dbUpdatePartyLedgerEntry',
   deletePartyLedgerEntry: 'dbDeletePartyLedgerEntry',
   restorePartyLedgerEntry: 'dbRestorePartyLedgerEntry',
+  addPartyTransfer: 'dbAddPartyTransfer',
+  deletePartyTransfer: 'dbDeletePartyTransfer',
 });
