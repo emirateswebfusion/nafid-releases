@@ -1,6 +1,7 @@
 
 import { handle } from './common.js';
 import * as partiesService from '../services/partiesService.js';
+import * as partyTransferService from '../services/partyTransferService.js';
 import * as customersService from '../services/customersService.js';
 import { importOpeningBalances } from '../services/partyOpeningBalance.js';
 
@@ -32,6 +33,10 @@ export function registerPartyCustomerHandlers(): void {
   handle('db:updatePartyLedgerEntry', partiesService.updatePartyLedgerEntry);
 
   handle('db:deletePartyLedgerEntry', partiesService.deletePartyLedgerEntry);
+
+  handle('db:addPartyTransfer', partyTransferService.addPartyTransfer, { safe: true });
+
+  handle('db:deletePartyTransfer', partyTransferService.deletePartyTransfer, { safe: true });
 
   // ── Helper: Compute customer credit status & FIFO allocations ──
 

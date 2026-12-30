@@ -1,4 +1,4 @@
-import { Handshake, ArrowLeft, Upload, Link, UserPlus, PlusCircle, RefreshCw } from 'lucide-react';
+import { Handshake, ArrowLeft, ArrowLeftRight, Upload, Link, UserPlus, PlusCircle, RefreshCw } from 'lucide-react';
 import clsx from 'clsx';
 import { RedCrossButton } from '../../ui/RedCrossButton';
 import type { PartyManagerState } from '../hooks/usePartyManagerState';
@@ -9,6 +9,7 @@ export interface PartyManagerHeaderProps {
   onBackToCustomers: (() => void) | undefined;
   onClose: () => void;
   openTxForm: (transactionType?: "CREDIT" | "DEBIT") => void;
+  onOpenTransfer?: () => void;
   resetPartyForm: () => void;
   pm: PartyManagerState;
   onResyncParties?: () => Promise<void>;
@@ -17,7 +18,7 @@ export interface PartyManagerHeaderProps {
 
 /** Ledger screen header: title and counts, back / close, and the upload / connect / add party actions. */
 export function PartyManagerHeader({
-  isOwner, loadParties, onBackToCustomers, onClose, openTxForm, resetPartyForm, pm, onResyncParties, isResyncingParties,
+  isOwner, loadParties, onBackToCustomers, onClose, openTxForm, onOpenTransfer, resetPartyForm, pm, onResyncParties, isResyncingParties,
 }: PartyManagerHeaderProps) {
   const { editingParty, editingTx, editReturnView, parties, selectedParty, setShowConnectModal, setShowUploadModal, setView, view } = pm;
   return (
@@ -106,6 +107,16 @@ export function PartyManagerHeader({
               >
                 <Link className="w-3.5 h-3.5" /> Connect Party
               </button>
+              {onOpenTransfer && (
+                <button
+                  type="button"
+                  onClick={onOpenTransfer}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-card border border-border hover:bg-muted text-foreground rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+                  title="Transfer balance between two parties without cash"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" /> Transfer
+                </button>
+              )}
               <button
                 onClick={() => { resetPartyForm(); setView('party_form'); }}
                 className="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
@@ -116,12 +127,24 @@ export function PartyManagerHeader({
           )}
 
           {view === 'ledger' && isOwner && (
-            <button
-              onClick={() => openTxForm('CREDIT')}
-              className="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
-            >
-              <PlusCircle className="w-3.5 h-3.5" /> Add Tx
-            </button>
+            <div className="flex items-center gap-2">
+              {onOpenTransfer && (
+                <button
+                  type="button"
+                  onClick={onOpenTransfer}
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-card border border-border hover:bg-muted text-foreground rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+                  title="Transfer balance between two parties without cash"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" /> Transfer
+                </button>
+              )}
+              <button
+                onClick={() => openTxForm('CREDIT')}
+                className="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+              >
+                <PlusCircle className="w-3.5 h-3.5" /> Add Tx
+              </button>
+            </div>
           )}
 
           <RedCrossButton

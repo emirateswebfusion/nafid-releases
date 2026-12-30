@@ -190,9 +190,14 @@ export function LedgerEntries({
                       const method = entry.payment_method ||
                         (/^Cash (paid|received)/i.test(entry.description || '') ? 'CASH' : null);
                       return method ? (
-                        <span className="inline-flex items-center gap-1 bg-muted/60 px-2 py-0.5 rounded text-[11px] border border-border/40">
+                        <span className={clsx(
+                          "inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] border",
+                          method === 'JOURNAL'
+                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 font-bold"
+                            : "bg-muted/60 border-border/40"
+                        )}>
                           <PaymentMethodIcon method={method} />
-                          {method === 'CASH' ? 'Cash' : method === 'BANK_TRANSFER' ? 'Bank' : method === 'UPI' ? 'UPI' : method === 'CARD' ? 'Card' : method === 'CHEQUE' ? 'Cheque' : method === 'PURCHASE' ? 'Purchase' : 'Other'}
+                          {method === 'CASH' ? 'Cash' : method === 'BANK_TRANSFER' ? 'Bank' : method === 'UPI' ? 'UPI' : method === 'CARD' ? 'Card' : method === 'CHEQUE' ? 'Cheque' : method === 'PURCHASE' ? 'Purchase' : method === 'JOURNAL' ? 'Journal' : 'Other'}
                         </span>
                       ) : (
                         <span>—</span>
@@ -251,7 +256,7 @@ export function LedgerEntries({
                       >
                         <WhatsAppIcon className="w-3.5 h-3.5 fill-current text-emerald-600" />
                       </button>
-                      {isOwner && (
+                      {isOwner && (entry.payment_method || '').toUpperCase() !== 'JOURNAL' && (
                         <button
                           type="button"
                           onClick={() => {

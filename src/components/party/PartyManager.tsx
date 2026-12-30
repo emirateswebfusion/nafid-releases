@@ -9,6 +9,7 @@ import { DeleteTxModal } from './modals/DeleteTxModal';
 import { DeletePartyModal } from './modals/DeletePartyModal';
 import { PartyConnectModal } from './modals/PartyConnectModal';
 import { PartyBillPreviewModal } from './modals/PartyBillPreviewModal';
+import { PartyTransferModal } from './modals/PartyTransferModal';
 import { PartyTransactionForm } from './views/PartyTransactionForm';
 import { PartyLedgerView } from './views/PartyLedgerView';
 import { PartyListView } from './views/PartyListView';
@@ -342,10 +343,13 @@ export function PartyManager({
     if (!txToDelete || !selectedParty || !isOwner) return;
     setDeleteTxSaving(true);
     try {
-      const result = await partiesApi.deletePartyLedgerEntry(txToDelete.ledger_id, selectedParty.party_id);
+      const isJournalTransfer = (txToDelete.payment_method || '').toUpperCase() === 'JOURNAL' && Boolean(txToDelete.reference_number);
+      const result = isJournalTransfer && tenantId
+        ? await partiesApi.deletePartyTransfer({ tenant_id: tenantId, reference_number: txToDelete.reference_number as string })
+        : await partiesApi.deletePartyLedgerEntry(txToDelete.ledger_id, selectedParty.party_id);
       if (!result.success) throw new Error(result.error || 'Could not delete transaction');
       setLedger(prev => prev.filter(e => e.ledger_id !== txToDelete.ledger_id));
-      showStatus('Transaction deleted', 'success');
+      showStatus(isJournalTransfer ? 'Linked journal transfer deleted for both parties' : 'Transaction deleted', 'success');
       setDeleteTxModalOpen(false);
       setTxToDelete(null);
       await loadLedger(selectedParty.party_id);
@@ -480,6 +484,7 @@ export function PartyManager({
     pm, shopName, showStatus, statementData, tenantId, tLabels,
   });
   const [isResyncingParties, setIsResyncingParties] = useState(false);
+  const [showTransferModal, setShowTransferModal] = useState(false);
   const handleResyncParties = async () => {
     setIsResyncingParties(true);
     try {
@@ -506,7 +511,7 @@ export function PartyManager({
       ══════════════════════════════════════════ */}
       <PartyManagerHeader
         isOwner={isOwner} loadParties={loadParties} onBackToCustomers={onBackToCustomers} onClose={onClose}
-        openTxForm={openTxForm} resetPartyForm={resetPartyForm} pm={pm}
+        openTxForm={openTxForm} onOpenTransfer={() => setShowTransferModal(true)} resetPartyForm={resetPartyForm} pm={pm}
         onResyncParties={handleResyncParties} isResyncingParties={isResyncingParties}
       />
 
@@ -711,6 +716,29 @@ export function PartyManager({
           handleEditBillFromModal={handleEditBillFromModal}
         />
       )}
+
+      <PartyTransferModal
+        isOpen={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        parties={parties}
+        initialParty={view === 'ledger' ? selectedParty : null}
+        enablePartyGst={enablePartyGst}
+        enablePartyEstimate={enablePartyEstimate}
+        defaultBalanceType={ledgerBalanceFilter === 'ESTIMATE' && enablePartyEstimate ? 'ESTIMATE' : (enablePartyGst ? 'GST' : 'ESTIMATE')}
+        tenantId={tenantId}
+        userId={userId}
+        userName={userName}
+        getPartyBalance={getPartyBalance}
+        onTransferred={async ({ fromName, toName, amount }) => {
+          showStatus(`Transferred ${amount} from ${fromName} to ${toName} (no cash entry)`, 'success');
+          if (view === 'ledger' && selectedParty) await loadLedger(selectedParty.party_id);
+          const freshParties = await loadParties();
+          if (selectedParty) {
+            const updated = (freshParties || []).find(p => p.party_id === selectedParty.party_id);
+            if (updated) setSelectedParty(updated);
+          }
+        }}
+      />
 
       <FloatToast message={statusMessage} onClose={() => setStatusMessage(null)} />
 

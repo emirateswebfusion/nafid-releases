@@ -41,7 +41,11 @@ export const DeleteTxModal: React.FC<DeleteTxModalProps> = ({
           <p className="text-xs text-muted-foreground mt-2">
             This will permanently delete this transaction of <strong>{getCurrencyPrefix()}{(txToDelete ? (txToDelete.credit_amount > 0 ? txToDelete.credit_amount : txToDelete.debit_amount) : 0).toFixed(getCurrencyDecimals())}</strong>
             {txToDelete?.description ? <> (<strong>{txToDelete.description}</strong>)</> : ''} for <strong>{selectedPartyName}</strong>.
-            The party balance will be recalculated.
+            {txToDelete?.payment_method?.toUpperCase() === 'JOURNAL' && txToDelete?.reference_number ? (
+              <> Because this is a linked party-to-party journal transfer (<strong>{txToDelete.reference_number}</strong>), <strong>both linked entries</strong> will be removed together and both parties&apos; balances will be recalculated.</>
+            ) : (
+              <> The party balance will be recalculated.</>
+            )}
           </p>
         </div>
 

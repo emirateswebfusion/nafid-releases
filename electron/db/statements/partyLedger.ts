@@ -391,3 +391,11 @@ export const recalcAllPartyBalances = (db: Db, tenantClause: string | number) =>
       -- Every party with ledger rows, also when all of them are deleted (its balance is then zero, not the stale stored value).
       ${tenantClause} parties.party_id IN (SELECT DISTINCT party_id FROM party_ledger pl)
     `);
+
+/** Active linked party-to-party transfer rows (`payment_method = 'JOURNAL'`) sharing a transfer reference. Params: tenant_id, reference_number. */
+export const findJournalTransferLegs = (db: Db) => db.prepare(`
+      SELECT ledger_id, party_id, tenant_id, description, credit_amount, debit_amount, reference_number
+      FROM party_ledger
+      WHERE tenant_id = ? AND reference_number = ? AND UPPER(payment_method) = 'JOURNAL'
+        AND (is_deleted IS NULL OR is_deleted = 0)
+    `);

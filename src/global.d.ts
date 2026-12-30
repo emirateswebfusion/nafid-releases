@@ -255,6 +255,19 @@ export interface IElectronAPI {
   dbUpdatePartyLedgerEntry: (entry: unknown) => Promise<{ success: boolean; error?: string }>;
   dbDeletePartyLedgerEntry: (ledger_id: string, party_id: string) => Promise<{ success: boolean; error?: string }>;
   dbRestorePartyLedgerEntry: (ledger_id: string, party_id: string) => Promise<{ success: boolean; error?: string }>;
+  dbAddPartyTransfer: (payload: {
+    tenant_id: string;
+    from_party_id: string;
+    to_party_id: string;
+    amount: number;
+    balance_type?: 'GST' | 'ESTIMATE';
+    transaction_date?: string;
+    notes?: string | null;
+    reference_number?: string | null;
+    created_by?: string | null;
+    created_by_name?: string | null;
+  }) => Promise<{ success: boolean; error?: string; reference_number?: string; from_ledger_id?: string; to_ledger_id?: string }>;
+  dbDeletePartyTransfer: (payload: { tenant_id: string; reference_number: string }) => Promise<{ success: boolean; error?: string; reference_number?: string; deleted_count?: number }>;
 
   // Scrap (categories ARE items with price/stock/unit)
   dbDeduplicateScrapCategories: () => Promise<{ removed: number }>;

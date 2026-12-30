@@ -771,6 +771,15 @@ Customer phone/name matching remains limited to exact CUSTOMER accounts. All fin
 
 Coverage: `ledgerIntegrity.test.ts`, `cashRegisterAtomicSave.ui.test.tsx`, and the server native PostgreSQL regression.
 
+### Party-to-party transfers (non-cash journal adjustments)
+
+`electron/services/partyTransferService.ts` (`addPartyTransfer`, `deletePartyTransfer`) records direct contra-settlements between two active, distinct, same-tenant parties without touching `cash_transactions` or `payment_sources`. Using existing synced `party_ledger` columns (no schema migration), both legs share a generated `reference_number` (`JRN-XXXXXXXX`) and `payment_method = 'JOURNAL'` with deterministic UUIDs (`party_transfer:<key>:from` / `:to`):
+
+- **From Party (settling / reducing receivable):** `DEBIT = amount`
+- **To Party (paid toward / reducing payable):** `CREDIT = amount`
+
+Deleting a `JOURNAL` entry removes **both** linked legs atomically inside one SQLite transaction and recalculates both parties' balances. Single-leg editing is disabled in the UI (`LedgerEntries.tsx`) to preserve double-entry symmetry. WhatsApp alerts stay silent by default for internal transfers. Coverage: `tests/unit/partyTransferService.test.ts`.
+
 ### Competing edits across computers
 
 The [multi-terminal contract](multi-terminal-account-sync.md) defines which captured cloud revision authorizes a party/ledger edit. Higher counters and later/future timestamps do not authorize replacing an unseen cloud edit. Conflicting local values remain pending for review; balance recalculation failures roll back accepted ledger writes. Both staff and admin sync reads use the tenant account dataset; screen permissions can differ.
