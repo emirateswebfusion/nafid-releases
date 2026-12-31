@@ -57,7 +57,7 @@ export function CustomerEinvoicePanel({ customerId, customerGstin }: { customerI
         <FileCheck2 className="w-4 h-4 text-primary" />
         <span className="text-xs font-black uppercase tracking-wider text-foreground">E-invoicing (UAE)</span>
         <span className={clsx('text-[10px] font-bold px-2 py-0.5 rounded-full', profile.isBusiness
-          ? (issues.length ? 'bg-amber-500/10 text-amber-600' : 'bg-emerald-500/10 text-emerald-600')
+          ? (issues.length ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400')
           : 'bg-muted text-muted-foreground')}>
           {!loaded ? '…' : profile.isBusiness ? (issues.length ? 'Details missing' : 'Business buyer') : 'Consumer (not e-invoiced)'}
         </span>
@@ -65,8 +65,8 @@ export function CustomerEinvoicePanel({ customerId, customerGstin }: { customerI
       </button>
       {open && loaded && (
         <fieldset disabled={saving || !canEdit} className="px-4 pb-4 space-y-3 border-t border-border/60 pt-3">
-          <label className="flex items-center gap-2 text-xs font-bold">
-            <input type="checkbox" checked={!!profile.isBusiness} onChange={e => set('isBusiness', e.target.checked)} />
+          <label className="flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
+            <input type="checkbox" checked={!!profile.isBusiness} onChange={e => set('isBusiness', e.target.checked)} className="accent-primary" />
             This customer is a business or government buyer (sales are e-invoiced)
           </label>
           {profile.isBusiness && (
@@ -93,20 +93,20 @@ export function CustomerEinvoicePanel({ customerId, customerGstin }: { customerI
                   : <Select value={profile.emirate ?? ''} onChange={v => set('emirate', v)} options={EMIRATE_OPTIONS} placeholder="Select emirate" />}</div>
               <div><span className={field}>Peppol ID (optional)</span>
                 <Input value={profile.peppolId ?? ''} placeholder="0235:1234567890" onChange={e => set('peppolId', e.target.value.trim())} className="font-mono" /></div>
-              <label className="col-span-2 flex items-center gap-2 text-[11px] text-muted-foreground">
-                <input type="checkbox" checked={!!profile.notOnPeppol} onChange={e => set('notOnPeppol', e.target.checked)} />
+              <label className="col-span-2 flex items-center gap-2 text-[11px] text-muted-foreground cursor-pointer">
+                <input type="checkbox" checked={!!profile.notOnPeppol} onChange={e => set('notOnPeppol', e.target.checked)} className="accent-primary" />
                 Buyer is not on e-invoicing yet (send to the FTA fallback address and also give a paper tax invoice)
               </label>
             </div>
           )}
           {profile.isBusiness && issues.length > 0 && (
-            <ul className="text-[11px] text-amber-600 list-disc pl-5">{issues.map(i => <li key={i}>{i}</li>)}</ul>
+            <ul className="text-[11px] text-amber-600 dark:text-amber-400 list-disc pl-5">{issues.map(i => <li key={i}>{i}</li>)}</ul>
           )}
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => void save()} className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-xs font-bold cursor-pointer disabled:opacity-60">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Save e-invoice details'}
             </button>
-            {message && <span className={clsx('text-[11px]', message.ok ? 'text-emerald-600' : 'text-red-600')}>{message.text}</span>}
+            {message && <span className={clsx('text-[11px]', message.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')}>{message.text}</span>}
           </div>
         </fieldset>
       )}
