@@ -190,8 +190,8 @@ export function InboundPurchaseBillModal({ item, onClose, onConverted }: Props) 
 
   return (
     <Modal isOpen={!!item} onClose={onClose} title="Create Purchase Bill from E-Invoice" className="max-w-2xl">
-      <div className="space-y-4 text-xs">
-        {error && <p className="p-2.5 rounded-xl bg-red-500/10 text-red-600 font-medium">{error}</p>}
+      <div className="space-y-4 text-xs text-foreground">
+        {error && <p className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-600 dark:text-red-400 font-medium">{error}</p>}
 
         <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-muted/40 border border-border">
           <div>
@@ -224,7 +224,7 @@ export function InboundPurchaseBillModal({ item, onClose, onConverted }: Props) 
             />
           </div>
           <label className="flex items-center gap-2 pt-4 cursor-pointer select-none">
-            <input type="checkbox" checked={updateStock} onChange={e => setUpdateStock(e.target.checked)} className="rounded border-border" />
+            <input type="checkbox" checked={updateStock} onChange={e => setUpdateStock(e.target.checked)} className="rounded border-border accent-primary" />
             <span className="font-medium">Update product stock quantities</span>
           </label>
         </div>
@@ -249,8 +249,8 @@ export function InboundPurchaseBillModal({ item, onClose, onConverted }: Props) 
                   <td className="p-2 text-right">{l.vatRate}%</td>
                   <td className="p-2 text-right">
                     {loadingLookup ? '…' : matchedProducts[i]
-                      ? <span className="text-emerald-600 font-bold">Matched</span>
-                      : <span className="text-amber-600 font-bold">Create new</span>}
+                      ? <span className="text-emerald-600 dark:text-emerald-400 font-bold">Matched</span>
+                      : <span className="text-amber-600 dark:text-amber-400 font-bold">Create new</span>}
                   </td>
                 </tr>
               ))}
@@ -259,7 +259,7 @@ export function InboundPurchaseBillModal({ item, onClose, onConverted }: Props) 
         </div>
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2 rounded-xl border border-border text-xs font-bold cursor-pointer">
+          <button type="button" onClick={onClose} disabled={saving} className="px-4 py-2 rounded-xl border border-border bg-background hover:bg-muted text-foreground text-xs font-bold cursor-pointer transition-colors">
             Cancel
           </button>
           <button

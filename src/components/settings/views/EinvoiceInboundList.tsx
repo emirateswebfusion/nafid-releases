@@ -42,23 +42,23 @@ export function EinvoiceInboundList() {
       actions={<button type="button" onClick={load} title="Refresh" className="p-2 rounded-xl hover:bg-muted cursor-pointer">
         {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}</button>}>
       <PinCloudBanner feature="loading received cloud e-invoices" className="mb-3" />
-      {error && <p className="text-[11px] text-red-600 mb-3">{error}</p>}
+      {error && <p className="text-[11px] text-red-600 dark:text-red-400 mb-3">{error}</p>}
       {!loading && items.length === 0 && !error && <p className="text-[11px] text-muted-foreground">No supplier e-invoices received yet.</p>}
       <div className="space-y-2">
         {items.map(item => (
-          <div key={item.inbound_id} className="border border-border rounded-2xl p-3">
+          <div key={item.inbound_id} className="border border-border bg-muted/20 rounded-2xl p-3">
             <div className="flex items-center gap-3 text-xs">
               <button type="button" onClick={() => setExpanded(e => (e === item.inbound_id ? null : item.inbound_id))} className="flex-1 text-left cursor-pointer min-w-0">
-                <span className="font-bold">{item.supplier_name || 'Supplier'}</span>
+                <span className="font-bold text-foreground">{item.supplier_name || 'Supplier'}</span>
                 <span className="text-muted-foreground"> · {item.document_kind === 'CREDIT_NOTE' ? 'Credit note' : 'Invoice'} {item.document_number} · {item.issue_date ?? ''}</span>
                 {item.supplier_trn && <span className="text-muted-foreground font-mono"> · TRN {item.supplier_trn}</span>}
               </button>
-              <span className="font-mono font-bold">{formatCurrency(Number(item.payable_amount) || 0)}</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted">{item.status}</span>
+              <span className="font-mono font-bold text-foreground">{formatCurrency(Number(item.payable_amount) || 0)}</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-muted text-muted-foreground">{item.status}</span>
               {!canRecord ? null : item.status === 'NEW'
                 ? <>
                   {isDesktopRuntime() && item.document_kind === 'INVOICE' && (
-                    <button type="button" onClick={() => setConverting(item)} className="text-[11px] font-bold text-emerald-600 cursor-pointer inline-flex items-center gap-1">
+                    <button type="button" onClick={() => setConverting(item)} className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer inline-flex items-center gap-1">
                       <FilePlus2 className="w-3.5 h-3.5" />Create Purchase Bill
                     </button>
                   )}

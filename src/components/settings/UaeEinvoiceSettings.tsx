@@ -101,7 +101,13 @@ export function UaeEinvoiceSettings({ tenantId }: { tenantId: string | null }) {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       <PinCloudBanner feature="UAE e-invoice cloud settings and sending" />
-      {message && <p className={message.ok ? 'text-xs text-emerald-600' : 'text-xs text-red-600'}>{message.text}</p>}
+      {message && (
+        <p className={message.ok
+          ? 'text-xs rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-2.5 text-emerald-700 dark:text-emerald-300 font-medium'
+          : 'text-xs rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 text-red-700 dark:text-red-300 font-medium'}>
+          {message.text}
+        </p>
+      )}
       <SettingsCard icon={Building} title="Seller identity" subtitle="Printed into every e-invoice. TRN and emirate are taken from Tax settings.">
         <div className="grid grid-cols-2 gap-4">
           {(Object.keys(SELLER_LABELS) as (keyof SellerForm)[]).map(name => (
@@ -109,7 +115,18 @@ export function UaeEinvoiceSettings({ tenantId }: { tenantId: string | null }) {
               <Input value={seller[name]} onChange={e => setSeller(prev => ({ ...prev, [name]: e.target.value }))} /></div>
           ))}
         </div>
-
+        {(() => {
+          const missing = (['legalName', 'tradeLicenseNo', 'street', 'city'] as (keyof SellerForm)[])
+            .filter(k => !seller[k].trim())
+            .map(k => SELLER_LABELS[k]);
+          return (
+            <p className={missing.length === 0 ? 'mt-3 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400' : 'mt-3 text-[11px] text-amber-700 dark:text-amber-300'}>
+              {missing.length === 0
+                ? 'Seller identity ready for PINT AE.'
+                : `Required for PINT AE: ${missing.join(', ')}.`}
+            </p>
+          );
+        })()}
       </SettingsCard>
 
       <SettingsCard icon={CloudCog} title="E-invoicing service" subtitle="Sales to business and government buyers are sent through your Accredited Service Provider. Walk-in consumer sales are not e-invoiced.">
